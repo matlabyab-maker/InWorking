@@ -1,0 +1,64 @@
+InWorking 2.4 — دفتر وضعیت و الزامات تحویل
+تاریخ: 2026-12-07
+
+تعریف نسخه:
+- شماره 2.4 مربوط به بسته و مستندات پروژه است.
+- versionName برنامه اندروید در app/build.gradle همچنان 2.3 است؛ در این مرحله فقط مستندات یکپارچه شده و نسخه APK تغییر داده نشده است.
+
+مبنای Worker:
+- نام: inworking-bridge
+- شناسه نسخه موفق گزارش‌شده در Cloudflare: fb494b87
+- فایل منبع: cloudflare-worker/src/index.js
+- تعداد خطوط فایل: 582
+- این شناسه از گفت‌وگوی کاربر ثبت شده و در این مرحله مستقیماً از حساب Cloudflare استعلام نشده است.
+- Deploy جدیدی در جریان این تحویل انجام نشده است.
+
+حفظ‌شده:
+- سورس برنامه اندروید و منابع آن
+- قابلیت‌های موجود مرورگر
+- نام و ساختار اصلی پروژه
+- تنظیمات Worker و AI binding
+- GitHub Actions اندروید با push روی همه شاخه‌ها و workflow_dispatch
+- سیاست عدم استفاده از سرویس پولی و عدم پرداخت/ارتقای خودکار
+
+اصلاحات مستنداتی این تحویل:
+1. README.md — اصلاح عنوان از 2.3 به 2.4 و تفکیک نسخه بسته از نسخه برنامه اندروید.
+2. cloudflare-worker/README_FA.md — هماهنگ‌سازی راهنمای فارسی با وضعیت 2.4 و توضیح روشن وضعیت Deploy و GitHub.
+3. cloudflare-worker/TEST_REPORT.txt — به‌روزرسانی عنوان و روشن‌کردن مرز آزمون‌های ایستا و آزمون‌های زنده.
+4. InWorking_Status_v2.4.txt — دفتر وضعیت یکپارچه این نسخه.
+5. حذف InWorking_Status_v2.3.txt — جلوگیری از وجود دو دفتر وضعیت متناقض در ریشه بسته.
+
+فایل‌های اجرایی:
+- cloudflare-worker/src/index.js: بدون تغییر در این مرحله؛ 582 خط.
+- app/src/main/java/MainActivity.kt: بدون تغییر.
+- app/build.gradle: بدون تغییر؛ versionName برابر 2.3 باقی مانده است.
+- cloudflare-worker/wrangler.toml: بدون تغییر.
+- .github/workflows/android.yml: بدون تغییر.
+
+الزامات و وضعیت:
+1. حفظ index.js متناظر با نسخه موفق گزارش‌شده: انجام شد؛ فایل در این مرحله تغییر نکرد.
+2. بررسی نحوی JavaScript: موفق؛ node --check.
+3. بررسی سلامت ZIP: پس از بسته‌بندی مجدد انجام شد.
+4. یکپارچه‌سازی شماره نسخه و مستندات: انجام شد.
+5. حفظ برنامه اندروید و قابلیت‌های موجود: فایل‌ها حفظ شدند؛ Build واقعی این تحویل اجرا نشده است.
+6. اتصال GitHub به Cloudflare: انجام نشده؛ نیازمند تنظیم در حساب کاربر است.
+7. Deploy جدید: انجام نشده و برای این تحویل لازم نیست.
+8. آزمون زنده endpoint و مدل‌های AI: انجام نشده؛ نیازمند حساب و تنظیمات واقعی Cloudflare است.
+9. Build واقعی Android: انجام نشده؛ باید در GitHub Actions یا محیط Android SDK اجرا شود.
+10. آزمون عملکرد کامل برنامه روی گوشی: باقی‌مانده.
+11. سیاست رایگان و عدم پرداخت خودکار: در کد و مستندات حفظ شده؛ هیچ قابلیت پرداختی افزوده نشده است.
+
+ساختار اصلی:
+InWorking/
+  .github/workflows/android.yml
+  app/build.gradle
+  app/src/main/AndroidManifest.xml
+  app/src/main/java/MainActivity.kt
+  cloudflare-worker/src/index.js
+  cloudflare-worker/wrangler.toml
+  cloudflare-worker/README_FA.md
+  cloudflare-worker/TEST_REPORT.txt
+  cloudflare-worker/EDITING_WORKFLOW_FA.md
+  cloudflare-worker/DEPLOYMENT_STATUS.txt
+  README.md
+  InWorking_Status_v2.4.txt
