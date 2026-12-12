@@ -1,0 +1,58 @@
+InWorking 4.8 — Version Code 31
+
+IMPLEMENTED IN SOURCE
+- Preserved the InWorking Android project identity, package, existing browser controls, and Google sign-in/SMS-related dependencies.
+- Added ChatGPT Home beside the upper GO button and removed its duplicate Setup menu entry.
+- Added Downloads beside the vertical Copy/Past group; download progress/completion indication now belongs to Downloads, not the lower Go button.
+- Added ChizYab as a separate in-app browser button inside the Cloudflare hub; the Cloudflare button and InWorking app name remain unchanged.
+- Added API Name / API Token fields for Worker Secret creation and replacement.
+- Added explicit Secret create/update selection, duplicate-create rejection, missing-update rejection, and protected connection-secret handling. Secret values are never returned by the Worker or sent to Workers AI.
+- Added InWorking Protocol 1.0 handshake metadata and capability response.
+- Added/retained Worker routes required by the current Android app: assistant, vision, news RSS, Worker list, Secret list/create/update/delete, and Worker index read/deploy.
+- Preserved the exact user-uploaded deployed index.js snapshot at cloudflare-worker/deployed-current/index.js.
+- Removed automatic Meta license acceptance; the user must accept the model terms explicitly in Cloudflare if required.
+- Expanded ticker inputs to include City Khabar, Iranian sources, European, US and Canadian publishers via RSS/search feeds, and retained China/Japan/Vietnam coverage.
+- Added horizontal separators to Setup and Cloudflare option menus.
+- Kept the no-paid-fallback / no-automatic-billing policy.
+
+NOT IMPLEMENTED / LIMITATIONS
+- This source update does not itself deploy anything to Cloudflare. The deployed Worker remains unchanged until the user explicitly replaces its source and Deploys.
+- Cloudflare API management still requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN stored only in Worker settings. APP_ACCESS_TOKEN remains the app-to-Worker authentication secret.
+- ChizYab is a lightweight WebView browser inside the Cloudflare menu; it is not a separate Android package or independent browser engine.
+
+NEEDS TESTING
+- Run GitHub Actions / :app:assembleDebug and install the resulting APK.
+- Test app-to-Worker /health and /v1/protocol with the currently deployed Worker, then deploy the maintained source before testing new protocol and Secret management features.
+- Test Secret create, duplicate rejection, update, delete, and protected-secret rejection using a non-protected test Secret.
+- Test text assistant and image analysis under the Cloudflare Free allowance. First-use Meta terms must be accepted manually if prompted.
+- Test Last News RSS, Worker Index download/deploy, ChizYab navigation, and ChatGPT Home placement on a physical Android device.
+
+
+DELIVERY CORRECTION
+- Confirmed GitHub Actions workflow at .github/workflows/android.yml.
+- Workflow triggers on pushes to every branch and supports manual workflow_dispatch.
+- Workflow uses JDK 17, Gradle 8.9, runs gradle assembleDebug, and uploads app-debug.apk.
+- Output archive naming rule: InWorking.zip; project root folder: InWorking.
+- The .github directory is hidden in many Android file managers because its name starts with a dot; it is still included in this ZIP.
+
+
+ICON AND WORKFLOW WILDCARD UPDATE
+- Rebuilt all launcher density icons from the square 512x512 master using high-quality downsampling; artwork remains full-frame without added transparent padding.
+- GitHub Actions push trigger now explicitly watches all branches ('**') and all repository paths ('**').
+- Manual workflow_dispatch trigger retained.
+
+
+FOLDER DEPTH RESTRUCTURE
+- Android folder layout flattened so every file is at most four directory levels deep when counting the project root folder.
+- MainActivity.kt: app/src/java/MainActivity.kt
+- AndroidManifest.xml: app/src/AndroidManifest.xml
+- Android resources: app/res/
+- app/build.gradle explicitly maps the custom manifest, Kotlin source, and resources directories.
+
+
+CLOUDFLARE CONNECTION REPAIR
+- Android now pre-fills the known Worker URL and has corrected dashboard destinations for Worker Secrets/Workers.
+- Connection test now reports missing APP_ACCESS_TOKEN separately from a mismatched token and includes HTTP status context.
+- Worker candidate now distinguishes APP_ACCESS_TOKEN_NOT_CONFIGURED from APP_ACCESS_TOKEN_MISMATCH on authenticated endpoints.
+- Deployed-current index.js remains preserved and unchanged; replacement candidate is cloudflare-worker/index.js.
+- Deploy is not performed by this ZIP; user approval and Cloudflare dashboard action are required.

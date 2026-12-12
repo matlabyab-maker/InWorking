@@ -1,0 +1,23 @@
+InWorking 4.8 — گزارش کنترل ایستا و آزمون محدود
+
+موفق در این تحویل:
+1. فایل index.js ارسالی کاربر بدون تغییر در cloudflare-worker/deployed-current/index.js نگهداری شد.
+2. نسخه نگهداری‌شده Worker در cloudflare-worker/src/index.js بر اساس فایل ارسالی ساخته شد و مسیرهای موردنیاز برنامه (Protocol 1.0، Last News و Worker Index) را نیز حفظ می‌کند.
+3. بررسی نحوی JavaScript با Node.js موفق بود.
+4. آزمون دود (Smoke Test) محلی Worker برای /health، /v1/protocol، احراز هویت و /v1/assistant موفق بود.
+5. ZIP از نظر ساختار و CRC بررسی شد.
+6. فایل Workflow برای همه شاخه‌ها و اجرای دستی تنظیم شد.
+
+نیازمند آزمایش در محیط واقعی:
+1. Deploy نسخه نگهداری‌شده Worker روی Cloudflare؛ این کار از این محیط انجام نشده است.
+2. بررسی تنظیمات AI binding و APP_ACCESS_TOKEN در Worker.
+3. آزمایش CLOUDFLARE_ACCOUNT_ID و CLOUDFLARE_API_TOKEN با مجوزهای لازم برای خواندن/ویرایش Worker و Secret.
+4. آزمایش واقعی ایجاد، جایگزینی و حذف Secretهای غیرمحافظت‌شده.
+5. آزمایش دستیار متنی، تحلیل تصویر، RSS خبرها و دریافت/Deploy کد Worker.
+6. اجرای GitHub Actions و بررسی نتیجه واقعی :app:assembleDebug و نصب APK.
+
+محدودیت‌های محیط فعلی:
+- ابزار Gradle و Android SDK در محیط ساخت حاضر نبودند؛ بنابراین assembleDebug اجرا نشده و کامپایل اندروید تأییدشده نیست.
+- این گزارش تأیید Deploy یا دسترسی واقعی به حساب Cloudflare نیست.
+- مجوز Meta به‌صورت خودکار پذیرفته نمی‌شود؛ در صورت نیاز باید کاربر آن را در داشبورد Cloudflare شخصاً بررسی و قبول کند.
+- هیچ fallback پولی یا پرداخت خودکاری اضافه نشده است.
