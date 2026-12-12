@@ -6,6 +6,7 @@ const JSON_HEADERS = {
   "access-control-allow-headers": "Authorization, Content-Type"
 };
 
+const PROTOCOL_VERSION = "1.0";
 const TEXT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 
@@ -112,44 +113,6 @@ function cloudflareApiErrorMessage(data, status) {
 }
 
 
-async function acceptMetaVisionTerms(env) {
-  const accountId = env.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = env.CLOUDFLARE_API_TOKEN;
-
-  if (!accountId || !apiToken) {
-    throw new Error(
-      "برای پذیرش مجوز Meta، مقدارهای CLOUDFLARE_ACCOUNT_ID و CLOUDFLARE_API_TOKEN باید در Worker ثبت شوند."
-    );
-  }
-
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${VISION_MODEL}`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiToken}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ prompt: "agree" })
-    }
-  );
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("پاسخ پذیرش مجوز Meta از Cloudflare قابل خواندن نبود.");
-  }
-
-  if (!response.ok || data?.success === false) {
-    const detail = data?.errors?.[0]?.message || `HTTP ${response.status}`;
-    throw new Error(`پذیرش مجوز Meta انجام نشد: ${detail}`);
-  }
-
-  return data;
-}
-
 async function cloudflareApi(env, path, options = {}) {
   if (
     !env.CLOUDFLARE_API_TOKEN ||
@@ -232,6 +195,7 @@ export default {
       return json({
         ok: true,
         service: "InWorking Cloudflare Workers AI",
+        protocolVersion: PROTOCOL_VERSION,
         textModel: TEXT_MODEL,
         visionModel: VISION_MODEL,
         cloudflareManagement: Boolean(
@@ -253,50 +217,15 @@ export default {
       }, 401);
     }
 
-    // Last News: fetch public RSS headlines into two independent categories.
-    if (url.pathname === "/v1/news" && request.method === "GET") {
-      const category = (url.searchParams.get("category") || "politics").toLowerCase();
-      const queries = {
-        politics: "اخبار سیاسی ایران و جهان",
-        incidents: "حوادث امروز تصادف آتش سوزی زلزله سیل"
-      };
-      if (!Object.prototype.hasOwnProperty.call(queries, category)) {
-        return json({ ok: false, error: "دسته خبر نامعتبر است. politics یا incidents را انتخاب کنید." }, 400);
-      }
-      const rssUrl = new URL("https://news.google.com/rss/search");
-      rssUrl.searchParams.set("q", queries[category]);
-      rssUrl.searchParams.set("hl", "fa");
-      rssUrl.searchParams.set("gl", "IR");
-      rssUrl.searchParams.set("ceid", "IR:fa");
-      try {
-        const response = await fetch(rssUrl.toString(), {
-          headers: { "Accept": "application/rss+xml, application/xml, text/xml", "User-Agent": "InWorking-News/1.0" },
-          cf: { cacheTtl: 180, cacheEverything: true }
-        });
-        if (!response.ok) throw new Error(`RSS upstream HTTP ${response.status}`);
-        const xml = await response.text();
-        const articles = [];
-        const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
-        const decode = (value) => value
-          .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-          .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
-        const field = (item, name) => {
-          const match = item.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, "i"));
-          return match ? decode(match[1]) : "";
-        };
-        for (const item of itemMatches.slice(0, 20)) {
-          const title = field(item, "title");
-          const link = field(item, "link");
-          const published = field(item, "pubDate");
-          const source = field(item, "source");
-          if (!title || !/^https?:\/\//i.test(link)) continue;
-          articles.push({ title, url: link, published, source: source || "Google News" });
-        }
-        return json({ ok: true, category, articles, count: articles.length, provider: "Google News RSS", fetchedAt: new Date().toISOString() });
-      } catch (error) {
-        return json({ ok: false, category, articles: [], error: `دریافت خبرها از منبع RSS ناموفق بود: ${error?.message || "unknown error"}` }, 502);
-      }
+    // InWorking Protocol 1.0 capability handshake.
+    if (url.pathname === "/v1/protocol" && request.method === "GET") {
+      return json({
+        ok: true,
+        protocol: "InWorking Protocol",
+        version: PROTOCOL_VERSION,
+        authentication: "Bearer APP_ACCESS_TOKEN",
+        capabilities: ["assistant", "vision", "workers.list", "secrets.list", "secrets.create", "secrets.update", "secrets.delete", "worker.index.read", "worker.index.deploy", "news.rss"]
+      });
     }
 
     // Text assistant
@@ -454,25 +383,19 @@ export default {
         });
 
         let result;
-
         try {
           result = await runVision();
-        } catch (firstError) {
-          const errorText = String(
-            firstError?.message || firstError || ""
-          ).toLowerCase();
-
-          const requiresMetaAcceptance =
-            errorText.includes("5016") ||
-            errorText.includes("model agreement") ||
-            errorText.includes("not agreed to llama3.2 model terms");
-
-          if (!requiresMetaAcceptance) {
-            throw firstError;
+        } catch (visionError) {
+          const detail = String(visionError?.message || visionError || "");
+          const lower = detail.toLowerCase();
+          const needsTerms = lower.includes("5016") || lower.includes("model agreement") || lower.includes("not agreed to llama3.2 model terms");
+          if (needsTerms) {
+            return json({
+              ok: false,
+              error: "برای استفاده از مدل تصویر، ابتدا باید مجوز Meta را شخصاً در داشبورد Cloudflare تأیید کنید؛ Worker بدون تأیید صریح شما این مجوز را نمی‌پذیرد."
+            }, 403);
           }
-
-          await acceptMetaVisionTerms(env);
-          result = await runVision();
+          throw visionError;
         }
 
         const answer = resultText(result);
@@ -500,20 +423,61 @@ export default {
       }
     }
 
+    // Last News: two RSS categories used by the Android interface.
+    if (url.pathname === "/v1/news" && request.method === "GET") {
+      const category = (url.searchParams.get("category") || "politics").toLowerCase();
+      const queries = {
+        politics: "اخبار سیاسی ایران و جهان",
+        incidents: "حوادث امروز تصادف آتش سوزی زلزله سیل"
+      };
+      if (!Object.prototype.hasOwnProperty.call(queries, category)) {
+        return json({ ok: false, error: "دسته خبر نامعتبر است. politics یا incidents را انتخاب کنید." }, 400);
+      }
+      const rssUrl = new URL("https://news.google.com/rss/search");
+      rssUrl.searchParams.set("q", queries[category]);
+      rssUrl.searchParams.set("hl", "fa");
+      rssUrl.searchParams.set("gl", "IR");
+      rssUrl.searchParams.set("ceid", "IR:fa");
+      try {
+        const response = await fetch(rssUrl.toString(), {
+          headers: { "Accept": "application/rss+xml, application/xml, text/xml", "User-Agent": "InWorking-News/1.0" },
+          cf: { cacheTtl: 180, cacheEverything: true }
+        });
+        if (!response.ok) throw new Error(`RSS upstream HTTP ${response.status}`);
+        const xml = await response.text();
+        const articles = [];
+        const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+        const decode = (value) => value
+          .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+        const field = (item, name) => {
+          const match = item.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\/${name}>`, "i"));
+          return match ? decode(match[1]) : "";
+        };
+        for (const item of itemMatches.slice(0, 20)) {
+          const title = field(item, "title");
+          const link = field(item, "link");
+          const published = field(item, "pubDate");
+          const source = field(item, "source");
+          if (!title || !/^https?:\/\//i.test(link)) continue;
+          articles.push({ title, url: link, published, source: source || "Google News" });
+        }
+        return json({ ok: true, category, articles, count: articles.length, provider: "Google News RSS", fetchedAt: new Date().toISOString() });
+      } catch (error) {
+        return json({ ok: false, category, articles: [], error: `دریافت خبرها از منبع RSS ناموفق بود: ${error?.message || "unknown error"}` }, 502);
+      }
+    }
+
+    // Cloudflare Worker main-module read/deploy endpoints required by Index Manager.
     if (url.pathname === "/v1/cloudflare/index" && (request.method === "GET" || request.method === "POST") && (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID === "PUT_YOUR_CLOUDFLARE_ACCOUNT_ID_HERE")) {
       return json({ ok: false, error: "مدیریت Cloudflare فعال نیست؛ CLOUDFLARE_ACCOUNT_ID و Secret با نام CLOUDFLARE_API_TOKEN را در Worker تنظیم کنید." }, 503);
     }
-
-    // Download the current main module of a Worker.
     if (url.pathname === "/v1/cloudflare/index" && request.method === "GET") {
       const script = url.searchParams.get("script") || "";
-      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script)) {
-        return json({ ok: false, error: "نام Worker معتبر نیست." }, 400);
-      }
+      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script)) return json({ ok: false, error: "نام Worker معتبر نیست." }, 400);
       const path = `/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID || "")}/workers/scripts/${encodeURIComponent(script)}/content/v2`;
-      const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-        headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` }
-      });
+      const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, { headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` } });
       if (!response.ok) {
         let detail = `Cloudflare API HTTP ${response.status}`;
         try { const err = await response.json(); detail = cloudflareApiErrorMessage(err, response.status); } catch {}
@@ -526,16 +490,10 @@ export default {
         if (metaPart) metadata = JSON.parse(typeof metaPart === "string" ? metaPart : await metaPart.text());
         const mainName = metadata.main_module || metadata.body_part || "index.js";
         const modulePart = form.get(mainName) || form.get("index.js");
-        if (!modulePart || typeof modulePart.text !== "function") {
-          return json({ ok: false, error: `فایل ورودی اصلی (${mainName}) در پاسخ Cloudflare پیدا نشد.` }, 502);
-        }
+        if (!modulePart || typeof modulePart.text !== "function") return json({ ok: false, error: `فایل ورودی اصلی (${mainName}) در پاسخ Cloudflare پیدا نشد.` }, 502);
         return json({ ok: true, script, filename: mainName, source: await modulePart.text() });
-      } catch (error) {
-        return json({ ok: false, error: `خواندن محتوای Worker ناموفق بود: ${error?.message || "پاسخ نامعتبر"}` }, 502);
-      }
+      } catch (error) { return json({ ok: false, error: `خواندن محتوای Worker ناموفق بود: ${error?.message || "پاسخ نامعتبر"}` }, 502); }
     }
-
-    // Replace only script content; keep existing Worker settings and bindings.
     if (url.pathname === "/v1/cloudflare/index" && request.method === "POST") {
       let body;
       try { body = await readJson(request, 5500000); }
@@ -543,24 +501,15 @@ export default {
       const script = typeof body.script === "string" ? body.script : "";
       const source = typeof body.source === "string" ? body.source : "";
       const filename = typeof body.filename === "string" ? body.filename : "index.js";
-      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script) || !source.trim() || source.length > 5000000 || !/^[a-zA-Z0-9_.-]{1,100}\.m?js$/.test(filename)) {
-        return json({ ok: false, error: "نام Worker، نام فایل JavaScript یا محتوای فایل معتبر نیست." }, 400);
-      }
+      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script) || !source.trim() || source.length > 5000000 || !/^[a-zA-Z0-9_.-]{1,100}\.m?js$/.test(filename)) return json({ ok: false, error: "نام Worker، نام فایل JavaScript یا محتوای فایل معتبر نیست." }, 400);
       const form = new FormData();
       form.append("metadata", new Blob([JSON.stringify({ main_module: filename })], { type: "application/json" }), "metadata.json");
       form.append(filename, new Blob([source], { type: "application/javascript+module" }), filename);
       const path = `/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID || "")}/workers/scripts/${encodeURIComponent(script)}/content`;
-      const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` },
-        body: form
-      });
-      let data;
-      try { data = await response.json(); } catch { data = {}; }
-      if (!response.ok || data.success === false) {
-        return json({ ok: false, error: cloudflareApiErrorMessage(data, response.status), cloudflare_status: response.status }, response.status || 502);
-      }
-      return json({ ok: true, script, message: `محتوای Worker با موفقیت جایگزین و نسخه جدید منتشر شد.`, deployment: data.result || {} });
+      const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, { method: "PUT", headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` }, body: form });
+      let data; try { data = await response.json(); } catch { data = {}; }
+      if (!response.ok || data.success === false) return json({ ok: false, error: cloudflareApiErrorMessage(data, response.status), cloudflare_status: response.status }, response.status || 502);
+      return json({ ok: true, script, message: "محتوای Worker با موفقیت جایگزین و نسخه جدید منتشر شد.", deployment: data.result || {} });
     }
 
     // List account Workers
@@ -674,27 +623,23 @@ export default {
         }, 403);
       }
 
-      const api = await cloudflareApi(
-        env,
-        `/accounts/${encodeURIComponent(
-          env.CLOUDFLARE_ACCOUNT_ID || ""
-        )}/workers/scripts/${encodeURIComponent(script)}/secrets`,
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            name,
-            text: value,
-            type: "secret_text"
-          })
-        }
-      );
-
-      if (!api.ok) return apiError(api);
-
-      return json({
-        ok: true,
-        message: `Secret ${name} added to ${script}.`
+      const action = body.action === "update" ? "update" : "create";
+      const secretsPath = `/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID || "")}/workers/scripts/${encodeURIComponent(script)}/secrets`;
+      const listed = await cloudflareApi(env, secretsPath);
+      if (!listed.ok) return apiError(listed);
+      const exists = (listed.data.result || []).some(item => item.name === name);
+      if (action === "create" && exists) {
+        return json({ ok: false, error: `Secret با نام ${name} از قبل وجود دارد؛ برای تغییر آن گزینه ویرایش را انتخاب کنید.` }, 409);
+      }
+      if (action === "update" && !exists) {
+        return json({ ok: false, error: `Secret با نام ${name} وجود ندارد؛ امکان ویرایش آن نیست.` }, 404);
+      }
+      const api = await cloudflareApi(env, secretsPath, {
+        method: "PUT",
+        body: JSON.stringify({ name, text: value, type: "secret_text" })
       });
+      if (!api.ok) return apiError(api);
+      return json({ ok: true, action, message: action === "update" ? `Secret ${name} updated in ${script}.` : `Secret ${name} added to ${script}.` });
     }
 
 
