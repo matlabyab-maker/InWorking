@@ -7,6 +7,11 @@
 - Cloudflare Worker: `cloudflare-worker/src/index.js`
 - Worker name used in the existing setup: `inworking-bridge`
 
+## Changes in 4.9
+- Added a dedicated orange learning / market ticker above three equal-height news rows, with Previous, Next, Stop/Play, and search across all ticker content.
+- Split news into weather/earthquake/market, politics/world, and health/science/culture rows.
+- Added starter driving-sign guidance, Japanese/French/German/Korean vocabulary, and a local-date display in the learning ticker. Market headlines are clearly identified as news headlines, not verified live quotes.
+
 ## Changes in 4.8
 - ChatGPT Home button beside the upper GO button.
 - Downloads button beside the vertical Copy/Past controls; download activity is indicated on Downloads, not Go.
@@ -21,7 +26,6 @@
 ## Cloudflare source files
 - `cloudflare-worker/deployed-current/index.js` is the exact source uploaded by the user as the currently deployed Worker snapshot.
 - `cloudflare-worker/src/index.js` is the maintained app-compatible Worker source, with the additional routes the Android app expects.
-- `cloudflare-worker/index.js` is a convenience copy of the maintained source.
 - `cloudflare-worker/README_FA.md` explains deployment, secrets, endpoints and safety.
 
 The archive does not deploy anything to Cloudflare. The deployed Worker remains unchanged until the user reviews the maintained source and explicitly replaces/deploys it.
@@ -42,3 +46,7 @@ GitHub Actions is configured for every pushed branch and manual dispatch. It use
 - Deliverable archive filename: `InWorking.zip` (exact case and spelling)
 - GitHub Actions workflow path: `.github/workflows/android.yml`
 - Do not rename the app, repository, root folder, package ID, or ZIP to a different project name.
+
+
+## Project status ledger
+See `InWorking_Status_v4.9.txt` for implemented items, limitations, and tests still required.
