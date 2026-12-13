@@ -1,0 +1,52 @@
+# InWorking 4.8 — Android Browser + Cloudflare Workers AI
+
+## Project identity
+- Android app and repository name: InWorking
+- Package: `com.inworking.browser`
+- Main Android source: `app/src/java/MainActivity.kt`
+- Cloudflare Worker: `cloudflare-worker/src/index.js`
+- Worker name used in the existing setup: `inworking-bridge`
+
+## Changes in 4.9
+- Added a dedicated orange learning / market ticker above three equal-height news rows, with Previous, Next, Stop/Play, and search across all ticker content.
+- Split news into weather/earthquake/market, politics/world, and health/science/culture rows.
+- Added starter driving-sign guidance, Japanese/French/German/Korean vocabulary, and a local-date display in the learning ticker. Market headlines are clearly identified as news headlines, not verified live quotes.
+
+## Changes in 4.8
+- ChatGPT Home button beside the upper GO button.
+- Downloads button beside the vertical Copy/Past controls; download activity is indicated on Downloads, not Go.
+- ChizYab is a separate lightweight in-app browser opened from Cloudflare; the Cloudflare button and InWorking app name are unchanged.
+- Horizontal separators in Setup and Cloudflare menus.
+- API Name / API Token fields for creating and replacing non-protected Worker Secrets.
+- Duplicate creation and updates of missing Secrets are rejected. Protected connection Secrets cannot be modified or deleted from the panel.
+- InWorking Protocol 1.0 handshake and capabilities.
+- Broader news ticker inputs including Iranian, European, US and Canadian sources, plus China/Japan/Vietnam topics.
+- Existing browser, Google-related integration, text assistant, image analysis, file creator, index manager and other tools are retained in source.
+
+## Cloudflare source files
+- `cloudflare-worker/deployed-current/index.js` is the exact source uploaded by the user as the currently deployed Worker snapshot.
+- `cloudflare-worker/src/index.js` is the maintained app-compatible Worker source, with the additional routes the Android app expects.
+- `cloudflare-worker/README_FA.md` explains deployment, secrets, endpoints and safety.
+
+The archive does not deploy anything to Cloudflare. The deployed Worker remains unchanged until the user reviews the maintained source and explicitly replaces/deploys it.
+
+## Free-only and security policy
+- Use Cloudflare Workers Free only. No paid fallback, automatic plan upgrade, or automatic billing.
+- `APP_ACCESS_TOKEN` is the app-to-Worker authentication secret.
+- `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` belong only in Worker settings; never embed the management token in Android or APK.
+- Secret values are never returned to the app as readable values and are not sent to Workers AI.
+- Meta model terms are not accepted automatically; explicit user acceptance in Cloudflare is required if prompted.
+
+## Build
+GitHub Actions is configured for every pushed branch and manual dispatch. It uses JDK 17 and Gradle 8.9 and runs `gradle :app:assembleDebug`. Check the Actions result for the actual build outcome.
+
+
+## Output naming rule
+- Project/repository root folder: `InWorking`
+- Deliverable archive filename: `InWorking.zip` (exact case and spelling)
+- GitHub Actions workflow path: `.github/workflows/android.yml`
+- Do not rename the app, repository, root folder, package ID, or ZIP to a different project name.
+
+
+## Project status ledger
+See `InWorking_Status_v4.9.txt` for implemented items, limitations, and tests still required.

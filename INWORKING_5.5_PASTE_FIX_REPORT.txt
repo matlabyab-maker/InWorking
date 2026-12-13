@@ -1,0 +1,13 @@
+InWorking 5.5 - Paste Button Fix
+
+Implemented
+- The Past button now inserts clipboard text into the currently focused native EditText, replacing the selected range or inserting at the cursor.
+- The button supports editable fields in dialogs and other app screens, not only the address bar.
+- When a browser page has focus, paste is sent to its active HTML input, textarea, or contenteditable element.
+- Existing address-bar paste behavior remains as a fallback when no other editable target is focused.
+- Clipboard text is safely Base64-encoded before being passed to the WebView JavaScript bridge.
+- Empty or non-text clipboard content produces a clear message.
+
+Not implemented / needs testing
+- Runtime testing against different third-party websites and custom editor widgets has not been performed.
+- Build status: not verified; this source archive does not include Gradle Wrapper and Gradle is not installed in the execution environment.
