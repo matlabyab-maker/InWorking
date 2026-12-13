@@ -1,0 +1,42 @@
+InWorking — Mobile/Desktop Rendering Integration
+
+Source reviewed:
+- app/src/java/MainActivity.kt from the supplied InWorking Stage 2 ZIP.
+- Existing Setup option: "تغییر حالت موبایل / دسکتاپ".
+- Existing newTab() and applyDesktopRendering() call sites.
+
+Changes:
+1. Integrated the supplied desktop rendering settings into the existing
+   applyDesktopRendering(web, url) function instead of adding a duplicate helper.
+2. Desktop mode now explicitly applies the Windows Chrome User-Agent,
+   wide viewport, overview rendering, NORMAL layout algorithm, zoom support,
+   and hidden Android floating zoom buttons.
+3. Mobile mode explicitly restores the mobile Chrome User-Agent and disables
+   wide viewport / overview rendering.
+4. Existing WhatsApp Web desktop-rendering exception is preserved.
+5. Existing text-size preference is preserved.
+6. Existing Setup toggle continues to update all open tabs and reload them.
+
+Compatibility decisions:
+- Did not add settings.displayTouchWheelZoom: it is not a standard Android
+  WebSettings API and may cause an unresolved-reference build failure.
+- Did not set userAgentString = null: this app already has a mobile Chrome
+  User-Agent helper, which provides consistent mobile identification.
+- Kept pinch zoom enabled in both modes to preserve the browser's existing
+  zoom behavior; only Android's floating zoom buttons remain hidden.
+- Did not call web.loadUrl(url) inside the helper: newTab() already loads the
+  initial URL, while Setup toggling reloads each existing tab. Loading inside
+  the helper would duplicate navigation.
+- Did not enable allowFileAccess / allowContentAccess here; they are not needed
+  for ordinary website desktop/mobile rendering and should not be widened
+  without a specific feature requirement.
+
+Not changed:
+- Setup menu wording and toggle action.
+- GitHub Manager features.
+- Existing tabs and other browser controls.
+
+Build status:
+- Source edit completed.
+- Gradle / assembleDebug was not run in this environment. GitHub Actions must
+  verify compilation before installation.

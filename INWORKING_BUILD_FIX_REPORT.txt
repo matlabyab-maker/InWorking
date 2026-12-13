@@ -1,0 +1,33 @@
+InWorking — Build Error Fix Report
+
+Problem:
+The uploaded build log reported:
+- MainActivity.kt:1846 Unresolved reference 'web'
+- MainActivity.kt:1869 Unresolved reference 'evaluateJavascript'
+- MainActivity.kt:1869 Cannot infer type for callback parameter 'result'
+
+Root cause:
+The current() helper returns the active WebView directly:
+    private fun current() = tabs.getOrNull(active)?.web
+
+The paste() function incorrectly accessed current()?.web, as though current()
+returned a Tab object. That made the inferred type invalid and caused the
+subsequent evaluateJavascript and callback inference errors.
+
+Changes:
+1. Replaced current()?.web with current().
+2. Declared the local reference as WebView? for an explicit receiver type.
+3. Declared the JavaScript callback result as String?.
+
+Preserved:
+- JavaScript-based paste into editable webpage controls.
+- Fallback paste into the browser's native EditText field.
+- Existing project files, package name, UI, and other browser behavior.
+
+Validation:
+- Source-level checks for the corrected receiver and callback passed.
+- Android Gradle build was NOT executed in this environment.
+- Run the GitHub Actions workflow or :app:assembleDebug to confirm the
+  Android build after importing this ZIP.
+
+No unrelated files or features were intentionally changed.
