@@ -1,0 +1,34 @@
+InWorking — Android Browser Registration Fix
+
+Issue confirmed from the supplied screenshot and project source:
+Android's app chooser did not list InWorking as a browser because the
+MainActivity manifest declared only the LAUNCHER intent filter.
+
+Changes made:
+1. Added an exported VIEW intent filter with DEFAULT and BROWSABLE categories
+   for both http and https schemes.
+2. Set MainActivity launchMode to singleTop so subsequent incoming links can
+   be delivered to the existing activity instance.
+3. Added validation and handling for incoming HTTP/HTTPS links at startup.
+4. Added onNewIntent handling so links opened while InWorking is already
+   running are opened in a new browser tab.
+5. Preserved existing launcher filter and the GitHub Manager Stage 1 changes.
+
+Expected behavior:
+- After installing this build, Android should recognize InWorking as an app
+  capable of opening HTTP/HTTPS links.
+- When another app opens a web link, InWorking should be offered in the app
+  chooser (subject to Android version and the app's enabled state).
+- User can choose Just once or Always. Selecting Always may set it as the
+  default handler for supported web links.
+
+Not guaranteed:
+- Android may still prefer a previously selected default app.
+- Android 12+ verified App Links require domain association (assetlinks.json).
+  This change registers a general browser handler and does not claim domain
+  verification or automatic capture of all links.
+
+Validation:
+- Manifest and Kotlin source were updated.
+- Gradle build was not executed in this environment. Run GitHub Actions /
+  :app:assembleDebug before installing.

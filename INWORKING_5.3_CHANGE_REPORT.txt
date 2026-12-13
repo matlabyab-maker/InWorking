@@ -1,0 +1,52 @@
+InWorking 5.3 — Change Report and Requirements Ledger
+Date: 2026-12-13
+Base supplied by user: InWorking_13-Dec_12-16.zip (project version 5.2)
+
+IMPLEMENTED
+1. Project report ticker (second row from the top)
+   - Increased the report message font from 6sp to 18sp (3x).
+   - Increased row height to 28dp to fit the larger text.
+   - Removed horizontal padding around the report message so it does not add unnecessary blank space at either end.
+   - Kept the GitHub Build status badge and its text size separate and compact.
+
+2. Three blue news tickers at the bottom
+   - Kept ticker text at its existing 11sp size; the category labels remain 9sp.
+   - Removed unnecessary horizontal padding from ticker text.
+   - Made the height of each news row independently adjustable; the overall news panel height follows the sum of the three row heights.
+   - Added additional RSS/news sources: ISNA, Mehr News, Khabar Online, Hamshahri Online, Entekhab, ANA, and Khabar Fori.
+   - The exact phrase «سهام عدالت» is highlighted in orange in the first blue news ticker.
+   - Replaced the previous USGS-only earthquake headline with a fetch attempt from the Iranian Seismological Center current-earthquake page at the Institute of Geophysics, University of Tehran. If that source cannot be fetched or parsed, the ticker clearly reports that the University of Tehran data could not be obtained; it does not silently substitute a different source.
+
+3. Setup > «تنظیم اندازه اجزای صفحه اصلی»
+   - Added independent sizing controls for the top address row, project report row, tab/navigation row, bottom button row, learning/economy bar, and each of the three blue news rows.
+   - Added individual controls for every Button found in the main screen layout.
+   - Each target has manual height, font-size, and width-scale controls.
+   - Added two mutually exclusive layout modes: fill the remaining space using the other elements in that same row, or keep the unused space empty.
+   - Settings are stored in SharedPreferences and reapplied when the main screen is created.
+
+FILES CHANGED
+- app/src/java/MainActivity.kt
+  Updated ticker sizing, RSS source list, University of Tehran earthquake retrieval, orange «سهام عدالت» highlighting, and configurable home-screen sizing controls.
+- app/build.gradle
+  Updated versionCode from 35 to 36 and versionName from 5.2 to 5.3.
+- INWORKING_5.3_CHANGE_REPORT.txt
+  Added this report and implementation/testing ledger.
+
+NOT IMPLEMENTED
+- No other requested feature was added beyond the items in this change request.
+- No paid services, paid APIs, or billing-dependent fallbacks were introduced.
+
+PARTIAL / NEEDS TESTING
+- The University of Tehran current-earthquake page is queried at runtime and its HTML table is parsed. The source site could not be reached from this build environment, so the live HTML structure and returned latest-event fields still require an on-device/network test. If the site changes its HTML, parsing may need adjustment.
+- RSS endpoints may individually be unavailable or change their feed format. The app continues using the remaining reachable feeds when one source fails.
+- The individual button sizing and the two row-space modes need visual testing on different screen widths and font scales. Some Android layouts use nested weighted containers, so exact proportions should be confirmed on-device.
+
+BUILD / VALIDATION
+- Static source review completed.
+- A Kotlin syntax scan was attempted, but standalone kotlinc cannot resolve Android SDK and AndroidX/Google Play dependencies in this environment; the unresolved Android references are expected in that test context.
+- Gradle assembleDebug was NOT run: this supplied project has no Gradle wrapper, and this environment has neither a system Gradle installation nor an Android SDK configured.
+- Therefore APK compilation and runtime behavior are not claimed as verified. The repository GitHub Actions workflow remains configured to run `gradle assembleDebug` on pushes to all branches and on workflow_dispatch.
+
+PROJECT STRUCTURE
+- Existing project structure retained; no source folders or unrelated project files were moved or removed.
+- MainActivity remains at app/src/java/MainActivity.kt (within the user's shallow-folder preference).
