@@ -1,0 +1,32 @@
+InWorking 5.3 — Files button repair
+
+Implemented:
+- Repaired the existing bottom-bar Files button action without changing its position, label, size, or neighboring controls.
+- Files now targets the current website's attachment menu and attempts to activate only a File / Upload File / Add Files menu item.
+- The menu search recognizes common English and Persian labels, including “Add photos & files”.
+- The search waits and retries briefly to handle menus that appear asynchronously.
+- Image creation, drawing, video, camera, and photo-capture menu options are explicitly excluded from the target match.
+- If the attachment menu does not expose a matching item, the code falls back to the page's enabled HTML file input.
+- The existing WebChromeClient file chooser remains responsible for opening Android's standard document picker and supports selecting multiple files.
+- Updated app version from 5.2 (versionCode 35) to 5.3 (versionCode 36).
+
+Not changed:
+- Cloudflare Worker code, settings, and Secrets.
+- GitHub integration and build-status logic.
+- Other browser buttons and existing application features.
+- No new storage permissions were added.
+
+Important limitation:
+- The File menu automation depends on the current ChatGPT website's accessible labels and page structure. If ChatGPT changes its interface, the selector may need another adjustment.
+- An independent Android app cannot directly control the native ChatGPT app's private attachment menu. This implementation operates only inside the ChatGPT website loaded in InWorking's WebView.
+
+Needs testing:
+- Build the project with GitHub Actions / Gradle.
+- Open https://chatgpt.com/ in InWorking and tap Files.
+- Confirm that only the File / file-upload option is activated and Android's document picker opens.
+- Select one file, then repeat with multiple files and verify they are returned to the ChatGPT upload field.
+- Confirm that image creation, drawing, and video options are not activated.
+- Test another website with a file input to ensure the existing WebView file chooser still works.
+
+Build status:
+- Not run in this editing environment. The supplied ZIP does not include Gradle wrapper scripts, so a verified assembleDebug result is not claimed.
