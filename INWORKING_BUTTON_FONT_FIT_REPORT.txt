@@ -1,0 +1,12 @@
+InWorking UI Update Report
+
+Implemented:
+- Button labels now automatically shrink, when needed, to fit the measured width of their own button. The original configured text size remains the maximum; text does not enlarge beyond it.
+- Multiline button labels are measured line by line, using the widest line.
+- The normal bottom button row and its child button heights are set to 70dp.
+- The horizontal page-loading progress indicator thickness is reduced from 4dp to 2dp.
+- Existing button actions, labels, and layout order are preserved; the Enter button remains absent.
+
+Not implemented / needs testing:
+- Gradle assembleDebug was not run in this environment.
+- Visual verification on different screen widths and Android font-scale settings is still required.

@@ -1,0 +1,25 @@
+InWorking — GitHub Manager Stage 1
+
+Implemented:
+- Added Setup > GitHub Manager entry.
+- Added GitHub Manager dashboard.
+- Added GitHub account settings with optional username and token entry.
+- GitHub Manager token is encrypted using Android Keystore AES-GCM; raw token is not stored in SharedPreferences.
+- Added authenticated repository discovery through GitHub REST API.
+- Displays up to 100 repositories accessible to the authenticated account, including full name, visibility, default branch, and short description.
+- Refresh option and GitHub API error reporting.
+- Existing GitHub Actions build configuration remains separate and unchanged.
+
+Not implemented yet (planned next stages):
+- In-app repository folder/file browser.
+- Multi-select ADD/REPLACE/DELETE/KEEP.
+- Add File, Add Folder, Rename, Delete, Cut, Move/Paste.
+- ZIP picker, extraction, root detection, compare preview, Replace/Merge, commit upload.
+- Backup/rollback and build workflow integration specific to uploaded ZIP.
+
+Important:
+- The token must be a GitHub Fine-grained Personal Access Token with access to the selected repositories.
+- For repository file operations, grant Contents: Read and write.
+- For changing .github/workflows files, grant Workflows permission as required by GitHub.
+- This first stage only lists repositories; selecting a repository currently opens its GitHub web page.
+- Android Gradle build was not run in this environment. Verify with GitHub Actions / :app:assembleDebug before installing.

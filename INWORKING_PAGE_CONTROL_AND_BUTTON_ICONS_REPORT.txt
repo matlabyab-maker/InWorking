@@ -1,0 +1,17 @@
+INWORKING - COMBINED PAGE CONTROLS AND BUTTON ICONS
+
+Changes:
+1. Replaced the separate Up and Down toolbar controls with one visually joined Page Scroll control.
+   - The left half is "Up Page" and scrolls upward.
+   - The right half is "Down Page" and scrolls downward.
+   - Both halves remain independently clickable and retain their existing scroll actions.
+2. Added a small purpose-related symbol at the upper-left corner of buttons created by the shared browser button helper.
+   - Icons are selected from each button's label (for example Setup, Downloads, Files, Cloudflare, Send, navigation, search, and playback).
+   - Button actions, dimensions, and colors are otherwise retained.
+3. Preserved the Send button width at 110dp.
+
+Notes:
+- The two cells are visually joined as one toolbar control so both scroll actions remain directly accessible.
+- The Tic-Tac-Toe game grid uses its own game-cell buttons and is not part of the browser toolbar icon treatment.
+- Google Account / Google Drive connection code was not intentionally changed.
+- Gradle assembleDebug was not run; compilation remains unverified.
