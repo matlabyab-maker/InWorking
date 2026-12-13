@@ -1,0 +1,17 @@
+InWorking UI adjustments
+
+Changes made in this delivery:
+1. Downloads button moved from the bottom toolbar to the upper toolbar.
+2. Setup moved to the far-left position of the bottom toolbar.
+3. Separate Up and Down buttons added to the upper toolbar; they are enabled/disabled based on the page scroll position.
+4. Project report ticker height set to 20dp; its text size was adjusted to fit the reduced height.
+5. Cloudflare button width increased slightly by raising its bottom-row weight from 0.90 to 1.05.
+6. Airplane loading marker reduced from 18sp / 24x20dp to 6sp / 8x8dp. The loading track height is 8dp, with marker travel adjusted to the marker width.
+
+Preservation:
+- The existing Send button width remains 55dp.
+- The Google Drive Sender / authorization code after the source marker remains unchanged. The report sizing preference entry was updated to reflect the new 20dp report height.
+- No other project files were intentionally changed.
+
+Build status:
+- Gradle build was not run in this environment; compilation remains unverified.
