@@ -1,0 +1,21 @@
+InWorking 5.2 — Change report
+
+Implemented:
+- APP_ACCESS_TOKEN is encrypted using Android Keystore (AES-GCM).
+- Encrypted token is persisted in app-private SharedPreferences; raw token is not stored there.
+- Token is loaded at app startup so the connection survives app restarts.
+- Added Show/Hide Token control in Cloudflare setup.
+- Clearing the connection removes the encrypted token and Keystore key.
+- HTTP 401 guidance now accurately explains that the selected Worker returns generic Unauthorized; this response cannot distinguish a missing Secret from a mismatched token.
+- Version updated from 5.1 (versionCode 34) to 5.2 (versionCode 35).
+
+Not implemented:
+- No changes to Cloudflare Worker index.js or its Secrets.
+- No second Cloudflare management token field was added. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID remain Worker-side secrets.
+- No new AI model or paid fallback was added.
+
+Needs testing:
+- Build with GitHub Actions / Gradle.
+- Save token, close and reopen app, then run Worker connection test.
+- Confirm wrong token returns HTTP 401 and correct token passes /health and /v1/protocol.
+- Uninstalling the app removes app data and its Android Keystore key.
