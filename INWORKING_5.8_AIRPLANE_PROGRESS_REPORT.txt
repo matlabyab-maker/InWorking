@@ -1,0 +1,23 @@
+INWORKING 5.8 - AIRPLANE PAGE-LOAD INDICATOR
+
+IMPLEMENTED
+- Added a passenger-airplane marker (✈) to the live webpage loading progress indicator.
+- The airplane moves with the current WebView loading percentage and stays at the leading edge of the progress fill.
+- The loading track is 18dp high; the blue progress line remains 4dp thick.
+- The airplane glyph is 18sp and overlaps the progress track slightly.
+- The airplane appears during active loading and disappears when loading completes.
+
+NOT IMPLEMENTED
+- No changes to download behavior, toolbar placement, Text Size, or other browser controls.
+
+PARTIAL / NEEDS TESTING
+- The airplane uses the Android text glyph; its exact look may vary by device/font.
+- Gradle build and physical-device verification have not been run.
+
+CHANGED FILES
+- InWorking/app/src/java/MainActivity.kt — progress indicator layout and live airplane marker.
+- app/src/java/MainActivity.kt — matching source copy.
+- INWORKING_5.8_AIRPLANE_PROGRESS_REPORT.txt — change report.
+
+STRUCTURE
+- No folders or package paths were added, removed, or renamed.
