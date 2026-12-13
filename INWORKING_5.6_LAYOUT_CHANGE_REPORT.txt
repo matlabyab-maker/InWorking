@@ -1,0 +1,25 @@
+INWORKING - TOOLBAR LAYOUT UPDATE
+Version: 5.6 (layout update)
+
+IMPLEMENTED
+- Favorites moved from the bottom toolbar to the upper toolbar.
+- History moved from the bottom toolbar to the upper toolbar.
+- Cloudflare moved from the upper toolbar to the bottom toolbar.
+- Cloudflare is immediately to the left of Send.
+- Existing actions for Favorites, History, Cloudflare, and Send are preserved.
+- Other bottom-toolbar controls and actions are retained.
+
+NOT IMPLEMENTED
+- No unrelated settings, paste behavior, or download behavior changes were made.
+
+PARTIAL / NEEDS TESTING
+- Weighted widths are used to fit the updated controls. Verify on narrow screens and with different display/font scaling.
+- Gradle build and on-device interaction tests have not been run in this environment.
+
+CHANGED FILES
+- app/src/java/MainActivity.kt — upper and lower toolbar layout.
+- InWorking/app/src/java/MainActivity.kt — matching nested project copy.
+- INWORKING_5.6_LAYOUT_CHANGE_REPORT.txt — change report.
+
+STRUCTURE
+- No folders or package paths were added, removed, or renamed.
