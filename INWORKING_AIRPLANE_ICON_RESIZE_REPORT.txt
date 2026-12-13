@@ -1,0 +1,13 @@
+InWorking - Airplane Loading Indicator Resize
+
+Changes:
+- Reduced airplane marker text size from 18sp to 6sp (one third).
+- Reduced marker layout box from 24x20dp to 8x8dp to match the smaller icon.
+- Reduced loading track container height from 18dp to 8dp so it fits the marker.
+- Kept the progress line thickness at 2dp and retained the existing progress animation/position logic.
+- Updated horizontal travel calculation for the 8dp marker width.
+
+Changed file:
+- app/src/java/MainActivity.kt
+
+Build status: Not run in this environment.

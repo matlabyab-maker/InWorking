@@ -1,0 +1,11 @@
+InWorking - Cloudflare button width adjustment
+
+Changed file:
+app/src/java/MainActivity.kt
+
+Change:
+- Increased the bottom-toolbar Cloudflare button layout weight from 0.90 to 1.00.
+- This makes the Cloudflare button slightly wider while retaining the existing toolbar height, button action, and other controls.
+
+Build status:
+- Gradle assembleDebug was not run in this environment.

@@ -1,0 +1,11 @@
+InWorking – Toolbar rearrangement
+
+Changes applied to app/src/java/MainActivity.kt:
+1. Moved Downloads from the bottom button row to the upper toolbar beside Save Page.
+2. Moved Up and Down scroll controls from the tabs/navigation row to the upper toolbar.
+3. Moved Setup to the far-left position of the bottom button row.
+4. Removed the previous Up/Down controls from the tabs/navigation row to avoid duplicates.
+5. Preserved the existing click actions: downloads(), setup(), scroll(true), and scroll(false).
+6. Preserved the 70dp bottom row height and other bottom toolbar buttons.
+
+Build status: not run in this environment. Please verify with GitHub Actions / assembleDebug.

@@ -1,0 +1,11 @@
+InWorking – Project Report Bar Height Update
+
+Implemented:
+- Set the project report ticker row height to 20dp in the normal home layout.
+- Updated the Home sizing control default for the project report row to 20dp.
+- Preserved ticker text, Build badge, click/long-click behavior, and update cycle.
+
+Changed files:
+- app/src/java/MainActivity.kt
+
+Build status: Not run in this environment.
