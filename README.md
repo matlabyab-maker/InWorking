@@ -1,4 +1,4 @@
-# InWorking 4.8 — Android Browser + Cloudflare Workers AI
+# InWorking 5.12 — Android Browser + Cloudflare Workers AI
 
 ## Project identity
 - Android app and repository name: InWorking
@@ -6,6 +6,13 @@
 - Main Android source: `app/src/java/MainActivity.kt`
 - Cloudflare Worker: `cloudflare-worker/src/index.js`
 - Worker name used in the existing setup: `inworking-bridge`
+
+## Changes in 5.12
+- Replaced the former bottom-toolbar Copy/Past group with one Hide button.
+- Added independent visibility checkboxes for the address/top row, project report/Build row, tabs/navigation row, loading-progress bar, learning/economy ticker, and each of the three blue news bars.
+- Visibility choices are applied immediately and saved locally across app restarts.
+- Added Show All to restore every manageable section. The bottom toolbar containing Hide and Send is intentionally excluded from the Hide list, so Send remains available and the user can always reopen visibility settings.
+- News separators and the news panel height adapt when individual news rows are hidden.
 
 ## Changes in 4.9
 - Added a dedicated orange learning / market ticker above three equal-height news rows, with Previous, Next, Stop/Play, and search across all ticker content.
@@ -49,4 +56,4 @@ GitHub Actions is configured for every pushed branch and manual dispatch. It use
 
 
 ## Project status ledger
-See `InWorking_Status_v4.9.txt` for implemented items, limitations, and tests still required.
+See `InWorking_Status_v5.12.txt` for implemented items, limitations, and tests still required.

@@ -104,6 +104,7 @@ class MainActivity : Activity() {
     private lateinit var homeLearningBar: LinearLayout
     private lateinit var homeNewsFrame: FrameLayout
     private val homeNewsRows = mutableListOf<LinearLayout>()
+    private val homeNewsSeparators = mutableListOf<View>()
     private val homeOriginalChildParams = java.util.WeakHashMap<View, Pair<Int, Float>>()
     private val githubHandler = Handler(Looper.getMainLooper())
     private val internetMeterHandler = Handler(Looper.getMainLooper())
@@ -375,21 +376,11 @@ class MainActivity : Activity() {
                 )
                 bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, dp(70), 0.82f))
 
-                // Copy and Past are now one vertical two-button group.
-                val copyAndPast = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                }
-                copyAndPast.addView(
-                    button("Copy", 12f, Color.rgb(255,247,208)) { copy() },
-                    LinearLayout.LayoutParams(-1, 0, 1f)
+                // Hide replaces the former Copy/Past controls and remains permanently available.
+                bottom.addView(
+                    button("Hide", 14f, Color.rgb(255,239,180)) { showHomeHideSettings() },
+                    LinearLayout.LayoutParams(0, dp(70), 0.82f)
                 )
-                copyAndPast.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(-1, dp(1)))
-                copyAndPast.addView(
-                    button("Past", 12f, Color.rgb(255,239,180)) { paste() },
-                    LinearLayout.LayoutParams(-1, 0, 1f)
-                )
-                bottom.addView(copyAndPast, LinearLayout.LayoutParams(0, dp(70), 0.82f))
 
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
@@ -468,10 +459,15 @@ class MainActivity : Activity() {
         newsMiddleText = middleNewsRow.second
         newsBottomText = bottomNewsRow.second
         homeNewsRows.clear()
+        homeNewsSeparators.clear()
         listOf(topNewsRow, middleNewsRow, bottomNewsRow).forEachIndexed { index, pair ->
             homeNewsRows.add(pair.first)
             newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(20)))
-            if (index < 2) newsPanel.addView(View(this).apply { setBackgroundColor(Color.rgb(170,195,215)) }, LinearLayout.LayoutParams(-1, dp(1)))
+            if (index < 2) {
+                val separator = View(this).apply { setBackgroundColor(Color.rgb(170,195,215)) }
+                homeNewsSeparators.add(separator)
+                newsPanel.addView(separator, LinearLayout.LayoutParams(-1, dp(1)))
+            }
         }
         newsPlayButton = button("توقف", 9f, Color.rgb(255,224,150)) { toggleNewsTicker() }
         val newsFrame = FrameLayout(this)
@@ -491,6 +487,7 @@ class MainActivity : Activity() {
                 .apply()
         }
         applyAllHomeSizing()
+        applySavedHomeVisibility()
         setContentView(root)
         window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { oldFocus, newFocus ->
             if (oldFocus is EditText) lastFocusedEditText = oldFocus
@@ -4671,6 +4668,82 @@ class MainActivity : Activity() {
         val safeName = android.text.TextUtils.htmlEncode(name)
         val safeSpec = android.text.TextUtils.htmlEncode(spec).replace("\n", "<br>")
         return """<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$safeName</title><style>body{font-family:sans-serif;background:#172033;color:white;text-align:center;padding:20px}main{max-width:620px;margin:auto;background:#26344f;padding:22px;border-radius:18px}button{padding:14px 24px;border:0;border-radius:12px;font-size:18px;background:#ffd166}#target{font-size:30px;margin:24px auto;padding:26px;display:inline-block;background:#287b65;border-radius:50%;cursor:pointer}small{color:#cbd5e1}</style><main><h1>$safeName</h1><p>$safeSpec</p><h2>بازی واکنش سریع</h2><p>روی هدف بزن و امتیاز بگیر!</p><div id="target" onclick="hit()">★</div><p>امتیاز: <b id="score">0</b></p><p id="time">زمان: 30</p><button onclick="start()">شروع بازی</button><small><p>نمونهٔ اولیهٔ تولیدشده توسط InWorking</p></small></main><script>let score=0,left=30,timer=null;function hit(){if(left<=0)return;score++;document.getElementById('score').textContent=score;let t=document.getElementById('target');t.style.transform='translate('+((Math.random()*100)-50)+'px,'+((Math.random()*50)-25)+'px)'}function start(){clearInterval(timer);score=0;left=30;document.getElementById('score').textContent=0;document.getElementById('time').textContent='زمان: '+left;timer=setInterval(()=>{left--;document.getElementById('time').textContent='زمان: '+left;if(left<=0)clearInterval(timer)},1000)}</script></html>"""
+    }
+
+    // The Send-containing bottom toolbar is deliberately excluded from this list.
+    // Hide itself is in that toolbar, so the user can always restore hidden sections.
+    private data class HomeVisibilityTarget(val key: String, val title: String, val view: View)
+
+    private fun homeVisibilityTargets(): List<HomeVisibilityTarget> {
+        val targets = mutableListOf<HomeVisibilityTarget>()
+        if (::homeTopRow.isInitialized) targets.add(HomeVisibilityTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow))
+        if (::homeProjectReportRow.isInitialized) targets.add(HomeVisibilityTarget("report", "نوار گزارش پروژه و Build", homeProjectReportRow))
+        if (::homeTabsRow.isInitialized) targets.add(HomeVisibilityTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow))
+        if (::progressTrack.isInitialized) targets.add(HomeVisibilityTarget("progress", "نوار پیشرفت بارگذاری صفحه", progressTrack))
+        if (::homeLearningBar.isInitialized) targets.add(HomeVisibilityTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar))
+        if (homeNewsRows.size == 3) {
+            targets.add(HomeVisibilityTarget("news0", "خبر آبی اول: هواشناسی، زلزله، بازار", homeNewsRows[0]))
+            targets.add(HomeVisibilityTarget("news1", "خبر آبی دوم: سیاست، جهان، آسیا", homeNewsRows[1]))
+            targets.add(HomeVisibilityTarget("news2", "خبر آبی سوم: سلامت، علم، فرهنگ", homeNewsRows[2]))
+        }
+        return targets
+    }
+
+    private fun applySavedHomeVisibility() {
+        homeVisibilityTargets().forEach { target ->
+            val visible = prefs.getBoolean("home_visible_${target.key}", true)
+            target.view.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        updateNewsPanelHeight()
+    }
+
+    private fun updateNewsPanelHeight() {
+        if (!::homeNewsFrame.isInitialized || homeNewsRows.size != 3) return
+        homeNewsSeparators.forEachIndexed { index, separator ->
+            val beforeVisible = homeNewsRows[index].visibility == View.VISIBLE
+            val afterVisible = homeNewsRows[index + 1].visibility == View.VISIBLE
+            separator.visibility = if (beforeVisible && afterVisible) View.VISIBLE else View.GONE
+        }
+        val visibleRows = homeNewsRows.count { it.visibility == View.VISIBLE }
+        val visibleSeparators = homeNewsSeparators.count { it.visibility == View.VISIBLE }
+        val heightDp = if (visibleRows == 0) 0 else visibleRows * 20 + visibleSeparators + 2
+        homeNewsFrame.layoutParams?.let { lp ->
+            lp.height = dp(heightDp)
+            homeNewsFrame.layoutParams = lp
+        }
+    }
+
+    private fun showHomeHideSettings() {
+        val targets = homeVisibilityTargets()
+        val labels = targets.map { it.title }.toTypedArray()
+        val checked = BooleanArray(targets.size) { index ->
+            targets[index].view.visibility == View.VISIBLE
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Hide | نمایش و مخفی‌سازی بخش‌ها")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val target = targets[which]
+                target.view.visibility = if (isChecked) View.VISIBLE else View.GONE
+                prefs.edit().putBoolean("home_visible_${target.key}", isChecked).apply()
+                if (target.key.startsWith("news")) updateNewsPanelHeight()
+            }
+            .setPositiveButton("نمایش همه", null)
+            .setNegativeButton("بستن", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val editor = prefs.edit()
+                targets.forEach { target ->
+                    target.view.visibility = View.VISIBLE
+                    editor.putBoolean("home_visible_${target.key}", true)
+                }
+                editor.apply()
+                updateNewsPanelHeight()
+                dialog.dismiss()
+                toast("همه بخش‌های قابل‌مدیریت نمایش داده شدند")
+            }
+        }
+        dialog.show()
     }
 
     private data class HomeSizingTarget(val key: String, val title: String, val view: View, val defaultHeight: Int, val defaultFont: Int)
