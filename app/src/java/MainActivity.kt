@@ -391,13 +391,16 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                 }
+                // Swap the actions/labels of Text Size and Compact Rows while
+                // preserving the physical button areas and their dimensions.
+                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) { toggleCompactRows() }
                 textAndScreen.addView(
-                    button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
-                    LinearLayout.LayoutParams(-1, 0, 1f)
+                    compactRowsButton,
+                    LinearLayout.LayoutParams(-1, dp(34))
                 )
                 textAndScreen.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(-1, dp(1)))
-                // The screen-control area is split into two equal vertical halves.
-                // Full Screen remains on the left; Compact Rows is on the right.
+                // The lower area keeps its existing larger dimensions; Full Screen
+                // stays on the left and Text Size now occupies the right half.
                 val screenControls = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
@@ -410,10 +413,13 @@ class MainActivity : Activity() {
                     View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
                     LinearLayout.LayoutParams(dp(1), -1)
                 )
-                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) { toggleCompactRows() }
-                screenControls.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 1f))
-                textAndScreen.addView(screenControls, LinearLayout.LayoutParams(-1, 0, 1f))
-                bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, dp(70), 0.82f))
+                screenControls.addView(
+                    button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
+                    LinearLayout.LayoutParams(0, -1, 1f)
+                )
+                // The original button-area sizes are preserved: 34dp above and
+                // the larger remaining area below.
+                bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, -1, 0.82f))
 
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
@@ -434,7 +440,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(dp(110),dp(70))
         )
         homeBottomRow = bottom
-        root.addView(bottom, LinearLayout.LayoutParams(-1,dp(70)))
+        root.addView(bottom, LinearLayout.LayoutParams(-1,dp(120)))
         // Orange learning / economy ticker sits directly above three equal news rows.
         val learningBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -539,6 +545,13 @@ class MainActivity : Activity() {
             val sizing = prefs.edit().putInt("home_learning_height", 27)
             for (index in 0..3) sizing.putInt("home_news${index}_height", 17)
             sizing.putBoolean("home_compact_tickers_v523_applied", true).apply()
+        }
+        if (!prefs.getBoolean("home_text_screen_controls_250_v524_applied", false)) {
+            prefs.edit()
+                .putInt("home_bottom_height", 120)
+                .putInt("home_news3_height", 17)
+                .putBoolean("home_text_screen_controls_250_v524_applied", true)
+                .apply()
         }
         applyAllHomeSizing()
         applySavedHomeVisibility()
@@ -2611,10 +2624,12 @@ class MainActivity : Activity() {
         }
         val conversationalRequest = EditText(this).apply {
             hint = "درخواستتان را محاوره‌ای بنویسید؛ مثلاً: لطفاً این خطا را بررسی کن و راه‌حل بده..."
-            minLines = 3
-            maxLines = 6
+            minLines = 8
+            maxLines = Int.MAX_VALUE
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(10), dp(9), dp(10), dp(9))
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -2655,7 +2670,8 @@ class MainActivity : Activity() {
             addView(accessToken)
             addView(actionRow)
             addView(requestTitle)
-            addView(conversationalRequest, LinearLayout.LayoutParams(-1, dp(112)))
+            // Let the request editor consume all remaining dialog height.
+            addView(conversationalRequest, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(sendRequestButton, LinearLayout.LayoutParams(-1, dp(44)))
             addView(TextView(this@MainActivity).apply {
                 text = "APP_ACCESS_TOKEN پس از ذخیره با Android Keystore رمزگذاری می‌شود و برای اجراهای بعدی باقی می‌ماند. برای مدیریت حساب، CLOUDFLARE_ACCOUNT_ID و Secret با نام CLOUDFLARE_API_TOKEN را فقط در تنظیمات خود Worker ثبت کنید؛ کلید مدیریتی را در این برنامه وارد نکنید."
@@ -2667,7 +2683,7 @@ class MainActivity : Activity() {
         val connectionDialog = AlertDialog.Builder(this)
             .setTitle("اتصال و درخواست Cloudflare")
             .setMessage("Workers AI رایگان؛ ارسال متن محاوره‌ای از کادر Your Request به Worker متصل‌شده.")
-            .setView(ScrollView(this).apply { addView(box) })
+            .setView(box)
             .setPositiveButton("ذخیره و آزمایش") { _, _ ->
                 val rawUrl = endpoint.text.toString().trim().trimEnd('/')
                 val token = accessToken.text.toString().trim()
@@ -2695,6 +2711,14 @@ class MainActivity : Activity() {
             .create()
         connectionDialog.show()
         expandCloudflareDialog(connectionDialog)
+        box.layoutParams = box.layoutParams.apply {
+            width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            height = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        }
+        connectionDialog.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+        )
     }
 
     /** Runs a one-minute authenticated Cloudflare health/keep-alive check.
@@ -2873,10 +2897,15 @@ class MainActivity : Activity() {
         }
         val command = EditText(this).apply {
             hint = "درخواست خود را بنویسید؛ مثلاً این تصویر را به چیدمان Android تبدیل کن"
-            minLines = 3
-            maxLines = 7
+            minLines = 12
+            maxLines = Int.MAX_VALUE
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(10), dp(8), dp(10), dp(8))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
         val attachmentStatus = TextView(this).apply {
             text = buildString {
@@ -2928,14 +2957,19 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
-            addView(command, LinearLayout.LayoutParams(-1, dp(112)))
+            addView(TextView(this@MainActivity).apply {
+                text = "درخواست خود را بنویسید؛ تصویر یا فایل را در صورت نیاز پیوست کنید."
+                textSize = 12f
+                setTextColor(Color.DKGRAY)
+                setPadding(0, dp(2), 0, dp(6))
+            }, LinearLayout.LayoutParams(-1, -2))
+            addView(command, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(workerToolsRow)
             addView(attachmentRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
             addView(attachmentStatus)
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Cloudflare Answer | متن، تصویر و فایل")
-            .setMessage("متن، تصویر یا فایل را انتخاب کنید. فایل با اتصال احراز هویت‌شده به Worker فرستاده می‌شود.")
             .setView(box)
             .setPositiveButton("Send Request / ارسال برای بررسی", null)
             .setNegativeButton("بستن", null)
@@ -2963,6 +2997,14 @@ class MainActivity : Activity() {
         }
         dialog.show()
         expandCloudflareDialog(dialog)
+        dialog.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+        )
+        box.layoutParams = box.layoutParams.apply {
+            height = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        }
     }
 
     private fun sendFileAnalysisRequest(userPrompt: String, fileUri: Uri) {
@@ -3018,7 +3060,11 @@ class MainActivity : Activity() {
                 val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val result = org.json.JSONObject(body)
-                if (code !in 200..299 || !result.optBoolean("ok", false)) error = result.optString("error", "پاسخ ناموفق از Worker (HTTP $code)")
+                if (code == 404 && result.optString("error").contains("Not found", ignoreCase = true)) {
+                    error = "مسیر تحلیل فایل در Worker مستقرشده پیدا نشد (HTTP 404). فایل cloudflare/index.js نسخه فعلی پروژه را در Cloudflare جایگزین و Deploy کنید؛ سپس دوباره تلاش کنید."
+                } else if (code !in 200..299 || !result.optBoolean("ok", false)) {
+                    error = result.optString("error", "پاسخ ناموفق از Worker (HTTP $code)")
+                }
                 else answer = result.optString("answer", "پاسخ تحلیل فایل دریافت نشد")
             } catch (e: Exception) { error = e.message ?: "خطای تحلیل فایل" }
             finally { connection?.disconnect(); aiRequestRunning = false }
@@ -3032,12 +3078,7 @@ class MainActivity : Activity() {
                         .setPositiveButton("باشه", null).show()
                 } else {
                     updateProjectReport("پاسخ تحلیل فایل از Cloudflare دریافت شد")
-                    AlertDialog.Builder(this).setTitle("نتیجه تحلیل فایل").setMessage(answer)
-                        .setPositiveButton("کپی پاسخ") { _, _ ->
-                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("InWorking File Analysis", answer))
-                            toast("پاسخ کپی شد")
-                        }.setNegativeButton("بستن", null).show()
+                    showCloudflareAnswerResult("نتیجه تحلیل فایل", answer, "InWorking File Analysis")
                 }
             }
         }
@@ -3076,7 +3117,7 @@ class MainActivity : Activity() {
                 val encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 val payload = org.json.JSONObject()
                     .put("prompt", userPrompt)
-                    .put("image", encoded)
+                    .put("image", "data:image/jpeg;base64,$encoded")
                 connection = (URL("$base/v1/vision").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 25000
@@ -3109,17 +3150,37 @@ class MainActivity : Activity() {
                         .setMessage(error).setPositiveButton("باشه", null).show()
                 } else {
                     updateProjectReport("تحلیل تصویر با Cloudflare دریافت شد")
-                    AlertDialog.Builder(this).setTitle("نتیجه تحلیل تصویر")
-                        .setMessage(answer)
-                        .setPositiveButton("کپی پاسخ") { _, _ ->
-                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("InWorking Vision", answer))
-                            toast("پاسخ کپی شد")
-                        }
-                        .setNegativeButton("بستن", null).show()
+                    showCloudflareAnswerResult("نتیجه تحلیل تصویر", answer, "InWorking Vision")
                 }
             }
         }
+    }
+
+    private fun showCloudflareAnswerResult(title: String, answer: String, clipLabel: String) {
+        val answerText = TextView(this).apply {
+            text = answer
+            textSize = 15f
+            setTextColor(Color.rgb(35, 45, 55))
+            setTextIsSelectable(true)
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(answerText)
+        }
+        val resultDialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton("کپی پاسخ") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, answer))
+                toast("پاسخ کپی شد")
+            }
+            .setNegativeButton("بستن", null)
+            .create()
+        resultDialog.show()
+        expandCloudflareDialog(resultDialog)
     }
 
     private fun performCloudflareRequest(path: String, method: String = "GET", payload: org.json.JSONObject? = null,
@@ -5058,7 +5119,7 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 50, 14))
         if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 20, 20))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
-        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
+        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 120, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 17, 14))

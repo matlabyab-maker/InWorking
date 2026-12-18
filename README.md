@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.23`; version code: `49`
+- Version name: `5.27`; version code: `53`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
