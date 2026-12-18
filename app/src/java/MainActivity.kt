@@ -104,6 +104,7 @@ class MainActivity : Activity() {
     private lateinit var homeProjectReportRow: LinearLayout
     private lateinit var homeTabsRow: LinearLayout
     private lateinit var homeBottomRow: LinearLayout
+    private lateinit var homeControlStrip: LinearLayout
     private lateinit var homeLearningBar: LinearLayout
     private lateinit var homeNewsFrame: FrameLayout
     private val homeNewsRows = mutableListOf<LinearLayout>()
@@ -387,39 +388,11 @@ class MainActivity : Activity() {
                 )
             }
             if (i == 1) {
-                val textAndScreen = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
+                // Compact Rows remains in the main bottom toolbar.
+                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) {
+                    toggleCompactRows()
                 }
-                // Swap the actions/labels of Text Size and Compact Rows while
-                // preserving the physical button areas and their dimensions.
-                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) { toggleCompactRows() }
-                textAndScreen.addView(
-                    compactRowsButton,
-                    LinearLayout.LayoutParams(-1, dp(34))
-                )
-                textAndScreen.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(-1, dp(1)))
-                // The lower area keeps its existing larger dimensions; Full Screen
-                // stays on the left and Text Size now occupies the right half.
-                val screenControls = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                }
-                screenControls.addView(
-                    button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
-                    LinearLayout.LayoutParams(0, -1, 1f)
-                )
-                screenControls.addView(
-                    View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
-                    LinearLayout.LayoutParams(dp(1), -1)
-                )
-                screenControls.addView(
-                    button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
-                    LinearLayout.LayoutParams(0, -1, 1f)
-                )
-                // The original button-area sizes are preserved: 34dp above and
-                // the larger remaining area below.
-                bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, -1, 0.82f))
+                bottom.addView(compactRowsButton, LinearLayout.LayoutParams(0, dp(70), 0.82f))
 
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
@@ -439,8 +412,28 @@ class MainActivity : Activity() {
             button("Send",24f,Color.rgb(255,247,208)) { pageSend() },
             LinearLayout.LayoutParams(dp(110),dp(70))
         )
+        homeControlStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(255, 244, 205))
+        }
+        homeControlStrip.addView(
+            button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
+            LinearLayout.LayoutParams(0, -1, 1f)
+        )
+        homeControlStrip.addView(
+            View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
+            LinearLayout.LayoutParams(dp(1), -1)
+        )
+        homeControlStrip.addView(
+            button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
+            LinearLayout.LayoutParams(0, -1, 1f)
+        )
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(25)))
+
         homeBottomRow = bottom
-        root.addView(bottom, LinearLayout.LayoutParams(-1,dp(120)))
+        // Main bottom toolbar height exactly matches the Send button height.
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(70)))
         // Orange learning / economy ticker sits directly above three equal news rows.
         val learningBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -551,6 +544,12 @@ class MainActivity : Activity() {
                 .putInt("home_bottom_height", 120)
                 .putInt("home_news3_height", 17)
                 .putBoolean("home_text_screen_controls_250_v524_applied", true)
+                .apply()
+        }
+        if (!prefs.getBoolean("home_bottom_70dp_sendrow_v528_applied", false)) {
+            prefs.edit()
+                .putInt("home_bottom_height", 70)
+                .putBoolean("home_bottom_70dp_sendrow_v528_applied", true)
                 .apply()
         }
         applyAllHomeSizing()
@@ -2120,7 +2119,8 @@ class MainActivity : Activity() {
         if (!compactRowsEnabled) {
             compactRowOriginalHeights.clear()
             fun shrink(view: View) {
-                if (view === host) return // Preserve the WebView's flexible content area.
+                if (view === host || view === homeControlStrip) return
+                // The dedicated 25dp Text Size / Full Screen strip is fixed.
                 val lp = view.layoutParams
                 if (lp != null && lp.height > 0) {
                     compactRowOriginalHeights[view] = lp.height
@@ -5119,7 +5119,7 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 50, 14))
         if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 20, 20))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
-        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 120, 14))
+        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 17, 14))
