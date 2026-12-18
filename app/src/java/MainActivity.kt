@@ -1862,7 +1862,7 @@ class MainActivity : Activity() {
             }
         }
     }
-    private fun downloads(){ try{startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))}catch(_:Exception){toast("مدیریت دانلود در دسترس نیست")} }
+    private fun downloads(){ startActivity(Intent(this, DownloadActivity::class.java)) }
     private fun copy(){ val cm=getSystemService(CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("URL",current()?.url?:address.text.toString()));toast("نشانی کپی شد") }
     private fun paste() {
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager

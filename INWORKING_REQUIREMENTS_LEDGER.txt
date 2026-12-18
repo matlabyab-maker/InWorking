@@ -1,0 +1,23 @@
+INWORKING DOWNLOADER REQUIREMENTS LEDGER
+Baseline: 5.12
+
+IMPLEMENTED
+- Independent Downloader UI.
+- All / Active / Completed / Failed tab navigation.
+- Native Android controls only.
+- Empty-state messaging for each filter.
+- System Downloads shortcut retained.
+- No fabricated download items.
+- No new Gradle dependency.
+
+NOT IMPLEMENTED
+- Real download history integration.
+- Direct / Blob / Save As status reporting into the page.
+- Persistent history after app closure.
+- Pause / resume / retry / delete controls.
+- Database or background service.
+
+PARTIAL / NEEDS TESTING
+- On-device UI verification.
+- System Downloads intent verification across Android versions.
+- assembleDebug verification (not run because Gradle and wrapper are unavailable).
