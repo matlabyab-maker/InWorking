@@ -19,8 +19,8 @@ android {
         applicationId 'com.inworking.browser'
         minSdk 23
         targetSdk 35
-        versionCode 54
-        versionName '5.28'
+        versionCode 57
+        versionName '5.31'
     }
 
     compileOptions {
@@ -34,6 +34,9 @@ android {
 }
 
 dependencies {
+    // Android Custom Tabs: separate browser-backed ChatGPT sign-in path.
+    implementation 'androidx.browser:browser:1.8.0'
+
     // Google Identity authorization APIs (used for the in-app Google Drive Sender).
     implementation 'com.google.android.gms:play-services-auth:21.6.0'
 

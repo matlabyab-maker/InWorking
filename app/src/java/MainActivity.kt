@@ -52,6 +52,7 @@ import com.google.android.gms.auth.api.identity.Identity
 import android.provider.DocumentsContract
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.browser.customtabs.CustomTabsIntent
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -252,7 +253,16 @@ class MainActivity : Activity() {
         }
         top.addView(address, weight(1.22f, 48))
         top.addView(button("GO", 14f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,48))
-        top.addView(button("ChatGPT", 10f, Color.rgb(255,205,145)) { address.setText("https://chatgpt.com/"); navigate() }, weight(.48f,48))
+        val chatGptButton = button("ChatGPT", 10f, Color.rgb(255,205,145)) {
+            address.setText("https://chatgpt.com/")
+            navigate()
+        }
+        chatGptButton.contentDescription = "ChatGPT؛ لمس کوتاه برای WebView و لمس طولانی برای Custom Tabs"
+        chatGptButton.setOnLongClickListener {
+            openChatGPTInCustomTab()
+            true
+        }
+        top.addView(chatGptButton, weight(.48f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
         top.addView(button("Save\nPage", 13f, Color.rgb(255,183,115)) { savePage() }, weight(.62f,48))
         top.addView(button("Hide", 11f, Color.rgb(255,239,180)) { showHomeHideSettings() }, weight(.42f,48))
@@ -673,7 +683,7 @@ class MainActivity : Activity() {
                     if (isAuthenticationUrl(uri.toString())) return false
                     val path = (uri.lastPathSegment ?: "").lowercase(java.util.Locale.ROOT)
                     val extension = path.substringAfterLast('.', "")
-                    val downloadExtensions = setOf("zip", "rar", "7z", "apk", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "mp3", "wav", "m4a", "mp4", "mkv", "avi", "jpg", "jpeg", "png", "gif", "webp", "svg", "epub")
+                    val downloadExtensions = setOf("zip", "rar", "7z", "apk", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "js", "mjs", "cjs", "mhtml", "mht", "html", "htm", "css", "json", "xml", "mp3", "wav", "m4a", "mp4", "mkv", "avi", "jpg", "jpeg", "png", "gif", "webp", "svg", "epub")
                     if (extension in downloadExtensions && r.isForMainFrame) {
                         showDownloadDialog(uri.toString(), web.settings.userAgentString, null, null, web)
                         return true
@@ -1616,15 +1626,31 @@ class MainActivity : Activity() {
             query.contains("client_id=") || query.contains("redirect_uri=")
     }
 
+    private fun openChatGPTInCustomTab() {
+        try {
+            val customTab = CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .setUrlBarHidingEnabled(false)
+                .build()
+            customTab.launchUrl(this, Uri.parse("https://chatgpt.com/"))
+            updateProjectReport("ChatGPT در Custom Tabs باز شد؛ نشست مستقل از WebView")
+        } catch (e: Exception) {
+            toast("بازکردن ChatGPT در Custom Tabs ممکن نشد: ${e.message ?: "مرورگر سازگار در دسترس نیست"}")
+        }
+    }
+
     private fun showAuthenticationRecoveryDialog(web: WebView) {
         AlertDialog.Builder(this)
             .setTitle("ادامه ورود به حساب")
-            .setMessage("این پاسخ مربوط به فرایند ورود یا تأیید هویت است، نه دانلود معمولی. InWorking آن را به‌عنوان فایل ذخیره نمی‌کند. برای ادامه، به صفحه ورود داخل همین مرورگر برگردید.")
+            .setMessage("این پاسخ مربوط به فرایند ورود یا تأیید هویت است، نه دانلود معمولی. می‌توانید ورود و ادامه استفاده از ChatGPT را در یک Custom Tab مستقل انجام دهید. اطلاعات ورود، کوکی یا Token به WebView منتقل نمی‌شود.")
             .setNegativeButton("بازگشت به صفحه ورود") { _, _ ->
                 if (web.canGoBack()) web.goBack()
                 else web.loadUrl("https://accounts.google.com/")
             }
-            .setPositiveButton("بستن", null)
+            .setPositiveButton("بازکردن ChatGPT در Custom Tab") { _, _ ->
+                openChatGPTInCustomTab()
+            }
+            .setNeutralButton("بستن", null)
             .show()
     }
 
@@ -1719,7 +1745,26 @@ class MainActivity : Activity() {
         val cleanCandidate = cleanDownloadName(candidate).ifBlank { "download" }
         val mimeValue = mime?.substringBefore(';')?.trim()?.lowercase(java.util.Locale.ROOT)
         val mimeExtension = mimeValue?.takeIf { it.isNotBlank() && it != "application/octet-stream" && it != "binary/octet-stream" }
-            ?.let { android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            ?.let { value ->
+                val knownTextExtensions = mapOf(
+                    "application/javascript" to "js",
+                    "text/javascript" to "js",
+                    "application/x-javascript" to "js",
+                    "text/ecmascript" to "js",
+                    "application/ecmascript" to "js",
+                    "application/json" to "json",
+                    "text/json" to "json",
+                    "text/html" to "html",
+                    "application/xhtml+xml" to "html",
+                    "text/css" to "css",
+                    "application/xml" to "xml",
+                    "text/xml" to "xml",
+                    "message/rfc822" to "mhtml",
+                    "application/x-mimearchive" to "mhtml"
+                )
+                knownTextExtensions[value]
+                    ?: android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(value)
+            }
         val currentExtension = cleanCandidate.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
         val genericExtension = currentExtension in setOf("bin", "dat", "download")
         if (mimeExtension != null && (currentExtension.isBlank() || genericExtension)) {
@@ -2119,7 +2164,11 @@ class MainActivity : Activity() {
         if (!compactRowsEnabled) {
             compactRowOriginalHeights.clear()
             fun shrink(view: View) {
-                if (view === host || view === homeControlStrip) return
+                // Keep the complete bottom news panel at its normal height. Its ticker
+                // rows are only 17dp tall; halving the frame and its children clips
+                // the text below the row bounds on compact mode.
+                if (view === host || view === homeControlStrip ||
+                    (::homeNewsFrame.isInitialized && view === homeNewsFrame)) return
                 // The dedicated 25dp Text Size / Full Screen strip is fixed.
                 val lp = view.layoutParams
                 if (lp != null && lp.height > 0) {
