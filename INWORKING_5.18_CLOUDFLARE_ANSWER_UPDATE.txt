@@ -1,0 +1,14 @@
+INWORKING 5.18 — CLOUDFLARE ANSWER UI UPDATE
+
+Implemented:
+- Added Worker Secrets shortcut inside Cloudflare Answer. It opens the Cloudflare dashboard; it does not modify secrets.
+- Added Workers shortcut inside Cloudflare Answer. It opens the Cloudflare dashboard.
+- Added a clear-request-text button.
+- Updated the submit label to “Send Request / ارسال برای بررسی”.
+- Kept the existing text, image, and file/archive analysis flows.
+- Kept Worker URL and APP_ACCESS_TOKEN setup in the separate connection dialog; no token/connection controls were copied into Cloudflare Answer.
+- Existing Google Identity implementation and Cloudflare authentication/storage code were not intentionally modified.
+
+Not verified:
+- Full Android Gradle build and device test were not run in this environment.
+- Cloudflare Worker was not deployed or changed in this UI-only update.

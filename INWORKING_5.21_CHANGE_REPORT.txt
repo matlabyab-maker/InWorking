@@ -1,0 +1,46 @@
+INWORKING 5.21 — PAGE CONTROL WIDTH + COMPACT MHTML
+
+BASELINE
+- Source archive: InWorking 5.20
+- Previous version: versionCode 46 / versionName 5.20
+
+IMPLEMENTED
+1. Page Up / Page Down
+- The existing single toggle button keeps its alternating upward/downward scroll behavior.
+- Its layout weight was reduced from 0.68 to 0.2267 (approximately one-third).
+- No neighboring button behavior was changed.
+
+2. Compact MHTML Save Page
+- Replaced WebView.saveWebArchive(), which may bundle large resource sets, with a compact snapshot of the currently open WebView.
+- The snapshot contains the page title and visible textual content.
+- It is written as a valid single-part multipart/related MHTML archive with UTF-8 HTML encoded as Base64.
+- Images, scripts, stylesheets, frames, media and other separately fetched resources are not bundled.
+- This is intentionally a text-content archive; visual assets and original page styling are not preserved.
+- The resulting size depends on the text volume. Short text pages should normally remain in the KB range; very long pages can still be larger.
+
+VERSION
+- versionName: 5.21
+- versionCode: 47
+
+CHANGED FILES EFFECTIVE IN BUILD
+1. app/src/java/MainActivity.kt
+2. app/build.gradle
+
+PROJECT DOCUMENTATION
+1. README.md
+2. INWORKING_5.21_CHANGE_REPORT.txt
+3. InWorking_Status_v5.21.txt
+
+UNCHANGED
+- Google Identity / Google sign-in code.
+- Cloudflare app-token authentication and storage code.
+- cloudflare/index.js and deployment state.
+- DownloadManager, Blob and Save As download engines.
+- Other browser features.
+
+VALIDATION
+- Confirmed Page Up / Down width weight is 0.2267f and the old 0.68f value is absent from that control.
+- Confirmed compact MHTML path no longer calls saveWebArchive().
+- Confirmed MHTML output contains one HTML MIME part and no embedded page resources.
+- Updated version to 5.21 / versionCode 47.
+- Gradle build and Android device test were not run: Gradle and kotlinc are unavailable here, and no Gradle wrapper is included in the archive.

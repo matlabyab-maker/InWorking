@@ -1,4 +1,8 @@
-# InWorking 5.15 — Android Browser + Cloudflare Workers AI
+# InWorking 5.21 — Android Browser + Cloudflare Workers AI
+
+## Changes in 5.21
+- Reduced the width weight of the combined Page Up / Page Down toggle button to one-third of its previous width; its alternating scroll behavior is unchanged.
+- Replaced full WebView MHTML archiving with a compact single-part MHTML snapshot of the currently open page's text and title. The compact archive excludes images, scripts, stylesheets, frames, and other separately bundled resources to avoid multi-megabyte files. File size depends on the amount of page text.
 
 ## Project identity
 - Android app and repository name: InWorking
@@ -73,3 +77,28 @@ Downloaded files automatically receive a local date/time suffix in the form `_yy
 - Kept automatic local date/time suffixes for HTTP/HTTPS, Save As, and Blob/data downloads.
 - Added a guard so an already timestamped filename is not timestamped a second time.
 - The suffix remains immediately before the original extension, which is preserved.
+
+
+## InWorking 5.18 — Cloudflare file analysis (Phase 1)
+
+- Cloudflare Answer now lets the user select a local file and sends it to the authenticated Worker endpoint `/v1/files/analyze`.
+- Plain-text/code formats and JPG/JPEG, PNG, WEBP are supported for analysis.
+- ZIP and TAR archive inventories can be inspected; inner files are not extracted in this phase.
+- RAR/7Z and PDF/Office formats are recognized but not unpacked or parsed yet.
+- Per-file upload cap: 3.5 MB.
+- Complete Worker source is in `cloudflare/index.js`; review and back up the deployed Worker before manual deployment.
+- Worker code has not been deployed. Android build/device testing has not been performed.
+
+
+## InWorking 5.20 — Split screen controls
+
+- Split the screen-control area into two equal side-by-side vertical halves.
+- Left half: Full Screen (existing behavior retained).
+- Right half: Compact Rows / Normal Rows toggle.
+- Compact Rows continues to reduce fixed-height browser rows and controls to approximately half height; tapping again restores their recorded original heights.
+- WebView's flexible content area remains excluded from height scaling.
+- Updated Android versionName to 5.20 and versionCode to 46.
+- No intended changes to Google Identity, Cloudflare authentication/token handling, Worker source, or download engines.
+
+
+Current UI update: InWorking 5.22 — Cloudflare-related dialogs expand to the maximum usable app-window width and height.

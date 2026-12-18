@@ -1,0 +1,25 @@
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="----InWorking521Report"
+
+------InWorking521Report
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<!doctype html><html><head><meta charset="UTF-8"><title>InWorking 5.21 Report</title></head><body>
+<h1>InWorking 5.21 — Change Report</h1>
+<h2>Implemented</h2>
+<ul>
+<li>Page Up / Page Down toggle width reduced to one-third; alternating scroll behavior retained.</li>
+<li>MHTML now stores a compact text-only snapshot of the currently open page: title and visible text, without bundled images, scripts, stylesheets, frames or media.</li>
+<li>Version updated to 5.21 (versionCode 47).</li>
+</ul>
+<h2>Changed build files</h2>
+<ul><li>app/src/java/MainActivity.kt</li><li>app/build.gradle</li></ul>
+<h2>Unchanged</h2>
+<ul><li>Google sign-in and Identity integration.</li><li>Cloudflare token handling and Worker source.</li><li>Download engines.</li></ul>
+<h2>Validation</h2>
+<p>Source-level checks completed. Gradle build and device testing were not run because Gradle and a wrapper are unavailable in this environment.</p>
+<p>Note: compact MHTML is intentionally text-only. It does not preserve the original visual styling or images. File size depends on page text volume.</p>
+</body></html>
+
+------InWorking521Report--

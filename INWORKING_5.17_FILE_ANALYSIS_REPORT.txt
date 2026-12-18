@@ -1,0 +1,30 @@
+INWORKING 5.18 — CLOUDFLARE FILE ANALYSIS (PHASE 1)
+
+IMPLEMENTED IN ANDROID
+1. Added file selection to Cloudflare Answer dialog using Android Storage Access Framework.
+2. Selected file is sent to authenticated Worker endpoint /v1/files/analyze.
+3. Uses the existing APP_ACCESS_TOKEN Bearer header; token storage and Google Identity code were not changed.
+4. Current upload limit is 3.5 MB per file to stay within the JSON/Base64 Worker request budget.
+5. Existing text and image-only flows remain available.
+
+IMPLEMENTED IN WORKER SOURCE (NOT DEPLOYED)
+1. Added POST /v1/files/analyze, retaining existing routes and authentication gate.
+2. Text source support: TXT, MD, CSV/TSV, JSON, XML, HTML, CSS, JS/TS, Kotlin, Java, Python, Gradle, Properties, YAML, SQL, Shell, TOML, INI, LOG, SVG and related plain-text formats.
+3. Images JPG/JPEG, PNG, WEBP use the existing Vision model.
+4. ZIP and TAR signatures are detected and central-directory/header file inventories are read (up to 300 entries); inner file contents are NOT extracted in this phase.
+5. RAR, 7Z, GZIP and other listed archive formats are identified by signature/extension but extraction is NOT implemented.
+6. PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX and RTF are recognized but text extraction is NOT implemented.
+
+NOT IMPLEMENTED / NOT VERIFIED
+1. Worker code has not been deployed to Cloudflare.
+2. RAR/7Z/CAB/ISO/ARJ/LZH and compressed TAR extraction require a compatible unpacking implementation and additional runtime testing.
+3. ZIP/TAR entry content extraction is not implemented; only an inventory is analyzed.
+4. PDF/Office document parsing and OCR for scanned documents are not implemented.
+5. Worker JavaScript syntax check passed with Node.js. Local mocked smoke tests passed for authenticated text-file analysis, ZIP inventory route response, and rejection of unauthenticated requests. These are not live Cloudflare or Android-device tests.
+6. No Gradle/Android build or device test was run.
+
+SAFETY / PRESERVATION
+1. APP_ACCESS_TOKEN validation, /health, /v1/assistant, /v1/vision, Cloudflare management endpoints and protected Secret names are preserved in the Worker source.
+2. CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and APP_ACCESS_TOKEN values are not embedded in the project.
+3. The Worker source is supplied separately at cloudflare/index.js; it must be reviewed/backed up and manually deployed by the user.
+4. Google Identity integration and sign-in code were not modified.

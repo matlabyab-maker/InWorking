@@ -1,0 +1,6 @@
+INWORKING 5.18 STATUS
+Cloudflare Answer now includes an Android file picker and sends a selected file to /v1/files/analyze using the existing Bearer APP_ACCESS_TOKEN. Worker source adds text-file analysis, image analysis, ZIP/TAR inventory, and explicit recognition/limitation responses for other archives and office formats.
+
+Important: Worker source is not deployed. ZIP/TAR inner contents are not extracted. RAR/7Z and Office/PDF parsing are not implemented. Per-file upload cap: 3.5 MB. Build and device tests were not run.
+
+Worker JavaScript syntax and local mocked endpoint smoke tests passed. No Gradle build, live Cloudflare deployment, or Android-device test was performed.

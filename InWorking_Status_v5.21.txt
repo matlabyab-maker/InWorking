@@ -1,0 +1,22 @@
+INWORKING 5.21 STATUS
+
+Latest changes:
+- Page Up / Page Down toggle button width reduced to approximately one-third of its previous width. Alternating scroll behavior is unchanged.
+- MHTML Save Page now creates a compact, single-part archive containing the currently open page's title and text only. External resources and visual assets are intentionally excluded to keep text pages small.
+
+Version:
+- versionName: 5.21
+- versionCode: 47
+
+Build-impacting files:
+- app/src/java/MainActivity.kt
+- app/build.gradle
+
+Not intentionally changed:
+- Google sign-in / Identity implementation.
+- Cloudflare app-token handling or Worker source/deployment.
+- Download engines.
+
+Verification:
+- Source-level checks completed.
+- Gradle build and device testing not completed; Gradle/wrapper unavailable in this environment.

@@ -109,6 +109,9 @@ class MainActivity : Activity() {
     private val homeNewsRows = mutableListOf<LinearLayout>()
     private val homeNewsSeparators = mutableListOf<View>()
     private val homeOriginalChildParams = java.util.WeakHashMap<View, Pair<Int, Float>>()
+    private val compactRowOriginalHeights = java.util.WeakHashMap<View, Int>()
+    private var compactRowsEnabled = false
+    private lateinit var compactRowsButton: Button
     private val githubHandler = Handler(Looper.getMainLooper())
     private val internetMeterHandler = Handler(Looper.getMainLooper())
     private var internetMeterText: TextView? = null
@@ -218,7 +221,10 @@ class MainActivity : Activity() {
     private var pendingCloudflareIndexScript = ""
     private var pendingCloudflareIndexSource: String? = null
     private val visionImageRequest = 708
+    private val fileAnalysisRequest = 709
     private var selectedVisionImage: Uri? = null
+    private var selectedAnalysisFile: Uri? = null
+    private var cloudflareAttachmentStatus: TextView? = null
     private val prefs by lazy { getSharedPreferences("inworking", MODE_PRIVATE) }
     private val downloadExecutor = Executors.newSingleThreadExecutor()
     private data class PendingDownload(val url: String, val fileName: String, val mime: String, val userAgent: String, val cookies: String?, val referer: String?)
@@ -274,7 +280,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        top.addView(pageScrollButton, weight(.68f,48))
+        top.addView(pageScrollButton, weight(.2267f,48))
         top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
             LinearLayout.LayoutParams(dp(1), dp(28)))
@@ -334,12 +340,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         tabsScroll.addView(tabsStrip, android.widget.FrameLayout.LayoutParams(-2, -1))
-        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(45),3f))
+        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(42),3f))
         row.addView(button("BACK",17f,Color.rgb(255,132,0)) { back() }, weight(.66f,45))
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
         row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,45))
         homeTabsRow = row
-        root.addView(row, LinearLayout.LayoutParams(-1,dp(45)))
+        root.addView(row, LinearLayout.LayoutParams(-1,dp(42)))
 
         // Page-loading indicator with a passenger-airplane marker at the live progress edge.
         progressTrack = FrameLayout(this)
@@ -390,10 +396,23 @@ class MainActivity : Activity() {
                     LinearLayout.LayoutParams(-1, 0, 1f)
                 )
                 textAndScreen.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(-1, dp(1)))
-                textAndScreen.addView(
+                // The screen-control area is split into two equal vertical halves.
+                // Full Screen remains on the left; Compact Rows is on the right.
+                val screenControls = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                }
+                screenControls.addView(
                     button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
-                    LinearLayout.LayoutParams(-1, 0, 1f)
+                    LinearLayout.LayoutParams(0, -1, 1f)
                 )
+                screenControls.addView(
+                    View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
+                    LinearLayout.LayoutParams(dp(1), -1)
+                )
+                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) { toggleCompactRows() }
+                screenControls.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 1f))
+                textAndScreen.addView(screenControls, LinearLayout.LayoutParams(-1, 0, 1f))
                 bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, dp(70), 0.82f))
 
                 // Go remains a navigation button and never displays download status.
@@ -449,7 +468,7 @@ class MainActivity : Activity() {
         learningBar.addView(learningPlayButton, LinearLayout.LayoutParams(dp(48), -1))
         learningBar.addView(nextLearning, LinearLayout.LayoutParams(dp(48), -1))
         homeLearningBar = learningBar
-        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(30)))
+        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -482,7 +501,7 @@ class MainActivity : Activity() {
         homeNewsSeparators.clear()
         listOf(topNewsRow, middleNewsRow, bottomNewsRow, eastAsiaNewsRow).forEachIndexed { index, pair ->
             homeNewsRows.add(pair.first)
-            newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(20)))
+            newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(17)))
             if (index < 3) {
                 val separator = View(this).apply { setBackgroundColor(Color.rgb(170,195,215)) }
                 homeNewsSeparators.add(separator)
@@ -510,9 +529,16 @@ class MainActivity : Activity() {
         // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
         if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
             prefs.edit()
-                .putInt("home_news3_height", 20).putInt("home_news3_font", 14).putInt("home_news3_width", 100).putBoolean("home_news3_fill", true)
+                .putInt("home_news3_height", 17).putInt("home_news3_font", 14).putInt("home_news3_width", 100).putBoolean("home_news3_fill", true)
                 .putBoolean("news_east_asia_bar_v1_applied", true)
                 .apply()
+        }
+        // v5.23 sizing migration: enforce the newly requested default heights once,
+        // including devices that already stored older 20dp/30dp values.
+        if (!prefs.getBoolean("home_compact_tickers_v523_applied", false)) {
+            val sizing = prefs.edit().putInt("home_learning_height", 27)
+            for (index in 0..3) sizing.putInt("home_news${index}_height", 17)
+            sizing.putBoolean("home_compact_tickers_v523_applied", true).apply()
         }
         applyAllHomeSizing()
         applySavedHomeVisibility()
@@ -1891,14 +1917,14 @@ class MainActivity : Activity() {
     }
     private fun savePage(){
         val w=current()?:return
-        val formats=arrayOf("Web Archive (.mhtml)","HTML page (.html)","Plain text (.txt)","PDF document (.pdf)")
-        val extensions=arrayOf("mhtml","html","txt","pdf")
-        val mimes=arrayOf("multipart/related","text/html","text/plain","application/pdf")
+        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)")
+        val extensions=arrayOf("html","txt","pdf")
+        val mimes=arrayOf("text/html","text/plain","application/pdf")
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
         AlertDialog.Builder(this).setTitle("Save Page — انتخاب فرمت")
             .setItems(formats){_,which->
                 val fileName=if(title.endsWith("."+extensions[which],true)) title else "$title.${extensions[which]}"
-                if(which==3){
+                if(which==2){
                     try { val pm=getSystemService(PRINT_SERVICE) as PrintManager; pm.print(fileName.removeSuffix(".pdf"),w.createPrintDocumentAdapter(fileName),PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setResolution(PrintAttributes.Resolution("sbb", "InWorking PDF", 300, 300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()) }
                     catch(e:Exception){toast("PDF در دسترس نیست: ${e.message}")}
                 } else {
@@ -1909,22 +1935,70 @@ class MainActivity : Activity() {
             }.setNegativeButton("لغو",null).show()
     }
     private fun writePageToUri(item:PendingPageSave,uri:Uri){
-        if(item.format=="mhtml"){
-            val dir=cacheDir;val temp=java.io.File(dir,"InWorking_${System.currentTimeMillis()}.mhtml")
-            item.web.saveWebArchive(temp.absolutePath,false){path->runOnUiThread{
-                if(path==null){toast("ذخیره MHTML ناموفق بود");return@runOnUiThread}
-                try{contentResolver.openOutputStream(uri)?.use{out->temp.inputStream().use{it.copyTo(out)}};toast("صفحه با فرمت MHTML ذخیره شد")}
-                catch(e:Exception){toast("ذخیره ناموفق بود: ${e.message}")}
-                finally{temp.delete()}
-            }}
-        }else{
-            val script=if(item.format=="txt") "document.body ? document.body.innerText : document.documentElement.innerText" else "'<!doctype html>\n'+document.documentElement.outerHTML"
-            item.web.evaluateJavascript("(function(){return encodeURIComponent($script)})()") { encoded->
-                try{
-                    val value=android.net.Uri.decode(encoded?.trim('"')?:"")
-                    contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use{it.write(value)}
-                    toast(if(item.format=="txt")"متن صفحه ذخیره شد" else "صفحه HTML ذخیره شد")
-                }catch(e:Exception){toast("ذخیره ناموفق بود: ${e.message}")}
+        val script = if(item.format=="txt") {
+            """(function(){return document.body ? document.body.innerText : document.documentElement.innerText})()"""
+        } else {
+            // Keep semantic HTML, links, tables, embedded style blocks and inline styles.
+            // Remove heavy media, executable scripts and external resource dependencies.
+            """
+            (function(){
+                var source=document.documentElement;
+                if(!source) return JSON.stringify({title:document.title||'InWorking Page',url:location.href||'',html:'<html><body></body></html>'});
+                var copy=source.cloneNode(true);
+                var remove='script,noscript,iframe,frame,frameset,img,picture,video,audio,source,track,object,embed,applet,canvas';
+                copy.querySelectorAll(remove).forEach(function(n){n.remove();});
+                copy.querySelectorAll('link').forEach(function(n){
+                    var rel=(n.getAttribute('rel')||'').toLowerCase();
+                    if(rel.indexOf('stylesheet')>=0 || rel.indexOf('preload')>=0 ||
+                       rel.indexOf('prefetch')>=0 || rel.indexOf('preconnect')>=0 ||
+                       rel.indexOf('dns-prefetch')>=0 || rel.indexOf('modulepreload')>=0) n.remove();
+                });
+                copy.querySelectorAll('*').forEach(function(el){
+                    Array.from(el.attributes||[]).forEach(function(a){
+                        var k=a.name.toLowerCase(), v=(a.value||'').trim().toLowerCase();
+                        if(k.indexOf('on')===0 || k==='src' || k==='srcset' ||
+                           k==='poster' || k==='background' || k==='data-src' ||
+                           k==='data-srcset' || k==='integrity' || k==='crossorigin') {
+                            el.removeAttribute(a.name);
+                        }
+                        if((k==='href' || k==='action' || k==='formaction') && v.indexOf('javascript:')===0){
+                            el.removeAttribute(a.name);
+                        }
+                    });
+                });
+                var head=copy.querySelector('head');
+                if(head){
+                    var charset=head.querySelector('meta[charset]');
+                    if(!charset){charset=document.createElement('meta');charset.setAttribute('charset','UTF-8');head.insertBefore(charset,head.firstChild);}
+                    var title=head.querySelector('title');
+                    if(!title){title=document.createElement('title');head.appendChild(title);}
+                    title.textContent=document.title||'InWorking Page';
+                    var base=head.querySelector('base');
+                    if(!base){base=document.createElement('base');head.insertBefore(base,head.firstChild);}
+                    base.setAttribute('href',location.href||'');
+                }
+                var html='<!doctype html>\\n'+copy.outerHTML;
+                return JSON.stringify({title:document.title||'InWorking Page',url:location.href||'',html:html});
+            })()
+            """.trimIndent()
+        }
+        item.web.evaluateJavascript(script) { encoded ->
+            try {
+                val callbackValue = encoded?.let {
+                    org.json.JSONTokener(it).nextValue()?.toString().orEmpty()
+                }.orEmpty()
+                val output = if(item.format=="txt") callbackValue else {
+                    val payload = org.json.JSONObject(callbackValue)
+                    payload.optString("html", "")
+                }
+                if(output.isBlank()) throw IllegalStateException("محتوای صفحه خالی است")
+                contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                    it.write(output)
+                } ?: throw IllegalStateException("فایل مقصد باز نشد")
+                val sizeKb=(output.toByteArray(Charsets.UTF_8).size+1023)/1024
+                toast(if(item.format=="txt") "متن صفحه ذخیره شد" else "HTML سبک ذخیره شد (${sizeKb} KB)")
+            } catch(e:Exception) {
+                toast("ذخیره ناموفق بود: ${e.message}")
             }
         }
     }
@@ -2026,6 +2100,38 @@ class MainActivity : Activity() {
             .show()
     }
     private fun fullscreen(){ val f=WindowManager.LayoutParams.FLAG_FULLSCREEN;if(window.attributes.flags and f!=0){window.clearFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE}else{window.addFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY} }
+
+    // Compact every visible browser toolbar/ticker row to half height; a second tap restores exact heights.
+    private fun toggleCompactRows() {
+        if (!::homeRootView.isInitialized) return
+        if (!compactRowsEnabled) {
+            compactRowOriginalHeights.clear()
+            fun shrink(view: View) {
+                if (view === host) return // Preserve the WebView's flexible content area.
+                val lp = view.layoutParams
+                if (lp != null && lp.height > 0) {
+                    compactRowOriginalHeights[view] = lp.height
+                    lp.height = (lp.height / 2).coerceAtLeast(dp(1))
+                    view.layoutParams = lp
+                }
+                if (view is android.view.ViewGroup) {
+                    for (i in 0 until view.childCount) shrink(view.getChildAt(i))
+                }
+            }
+            shrink(homeRootView)
+            compactRowsEnabled = true
+            compactRowsButton.text = "Normal Rows"
+        } else {
+            compactRowOriginalHeights.forEach { (view, originalHeight) ->
+                val lp = view.layoutParams
+                if (lp != null) { lp.height = originalHeight; view.layoutParams = lp }
+            }
+            compactRowOriginalHeights.clear()
+            compactRowsEnabled = false
+            compactRowsButton.text = "Compact Rows"
+        }
+        homeRootView.requestLayout()
+    }
     private fun recordHistory(url: String) {
         if (url.isBlank() || url == "about:blank") return
         val list = readRecords("history")
@@ -2457,6 +2563,17 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    /** Expand Cloudflare-related dialogs to the largest usable app-window area. */
+    private fun expandCloudflareDialog(dialog: AlertDialog) {
+        dialog.window?.let { window ->
+            window.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT
+            )
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+    }
+
     private fun configureAiBridge() {
         val endpoint = EditText(this).apply {
             hint = "https://inworking-bridge.matlabyab.workers.dev"
@@ -2520,12 +2637,14 @@ class MainActivity : Activity() {
                         toast("ذخیره امن توکن ممکن نشد؛ تنظیمات دستگاه را بررسی کنید")
                         return@button
                     }
-                    AlertDialog.Builder(this)
+                    val confirmDialog = AlertDialog.Builder(this)
                         .setTitle("ارسال درخواست به Cloudflare")
                         .setMessage("درخواست محاوره‌ای شما از طریق Worker به مدل هوش مصنوعی Cloudflare ارسال شود؟")
                         .setPositiveButton("ارسال") { _, _ -> sendAiRequest(message) }
                         .setNegativeButton("انصراف", null)
-                        .show()
+                        .create()
+                    confirmDialog.show()
+                    expandCloudflareDialog(confirmDialog)
                 }
             }
         }
@@ -2545,7 +2664,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(8), 0, 0)
             })
         }
-        AlertDialog.Builder(this)
+        val connectionDialog = AlertDialog.Builder(this)
             .setTitle("اتصال و درخواست Cloudflare")
             .setMessage("Workers AI رایگان؛ ارسال متن محاوره‌ای از کادر Your Request به Worker متصل‌شده.")
             .setView(ScrollView(this).apply { addView(box) })
@@ -2573,7 +2692,9 @@ class MainActivity : Activity() {
                 toast("اتصال هوشمند پاک شد")
             }
             .setNegativeButton("انصراف", null)
-            .show()
+            .create()
+        connectionDialog.show()
+        expandCloudflareDialog(connectionDialog)
     }
 
     /** Runs a one-minute authenticated Cloudflare health/keep-alive check.
@@ -2757,40 +2878,75 @@ class MainActivity : Activity() {
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        val imageStatus = TextView(this).apply {
-            text = if (selectedVisionImage == null) "تصویری انتخاب نشده است" else "تصویر قبلی انتخاب شده است"
+        val attachmentStatus = TextView(this).apply {
+            text = buildString {
+                append(if (selectedVisionImage == null) "تصویر: انتخاب نشده" else "تصویر: آماده ارسال")
+                append("\n")
+                append(if (selectedAnalysisFile == null) "فایل: انتخاب نشده" else "فایل: آماده ارسال")
+            }
             textSize = 12f
             setTextColor(Color.DKGRAY)
             setPadding(0, dp(7), 0, dp(7))
+        }
+        cloudflareAttachmentStatus = attachmentStatus
+        val chooseImage = button("انتخاب عکس", 12f, Color.rgb(225, 239, 255)) {
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+            }
+            try { startActivityForResult(pick, visionImageRequest) }
+            catch (_: Exception) { toast("انتخاب‌گر تصویر در دسترس نیست") }
+        }
+        val chooseFile = button("انتخاب فایل یا آرشیو", 12f, Color.rgb(235, 231, 255)) {
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            try { startActivityForResult(pick, fileAnalysisRequest) }
+            catch (_: Exception) { toast("انتخاب‌گر فایل در دسترس نیست") }
+        }
+        val attachmentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(chooseImage, LinearLayout.LayoutParams(0, dp(42), 1f))
+            addView(chooseFile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(6) })
+        }
+        // Cloudflare Answer provides shortcuts to Worker administration without
+        // exposing or changing the app's connection URL / APP_ACCESS_TOKEN.
+        val workerToolsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(button("Worker Secrets", 11f, Color.rgb(255, 229, 130)) {
+                openCloudflarePage("https://dash.cloudflare.com/?to=/:account/workers-and-pages")
+            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(button("Workers", 11f, Color.rgb(255, 205, 145)) {
+                openCloudflarePage("https://dash.cloudflare.com/")
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(6) })
+            addView(button("پاک‌کردن متن", 11f, Color.rgb(235, 235, 235)) {
+                command.text?.clear()
+                toast("متن درخواست پاک شد")
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(6) })
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
             addView(command, LinearLayout.LayoutParams(-1, dp(112)))
-            addView(imageStatus)
+            addView(workerToolsRow)
+            addView(attachmentRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+            addView(attachmentStatus)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("دستیار متنی و تحلیل تصویر")
-            .setMessage("متن یا عکس نمونه صفحه را ارسال کنید. تصویر فقط برای همین درخواست به Worker فرستاده می‌شود.")
+            .setTitle("Cloudflare Answer | متن، تصویر و فایل")
+            .setMessage("متن، تصویر یا فایل را انتخاب کنید. فایل با اتصال احراز هویت‌شده به Worker فرستاده می‌شود.")
             .setView(box)
-            .setPositiveButton("ارسال برای بررسی", null)
-            .setNeutralButton("انتخاب عکس", null)
+            .setPositiveButton("Send Request / ارسال برای بررسی", null)
             .setNegativeButton("بستن", null)
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "image/*"
-                }
-                try { startActivityForResult(pick, visionImageRequest) }
-                catch (_: Exception) { toast("انتخاب‌گر تصویر در دسترس نیست") }
-            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val text = command.text.toString().trim()
                 val image = selectedVisionImage
-                if (text.isBlank() && image == null) {
-                    toast("متن درخواست یا تصویر را وارد کنید")
+                val file = selectedAnalysisFile
+                if (text.isBlank() && image == null && file == null) {
+                    toast("متن درخواست، تصویر یا فایل را انتخاب کنید")
                     return@setOnClickListener
                 }
                 if (aiRequestRunning) {
@@ -2798,11 +2954,93 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
                 dialog.dismiss()
-                if (image != null) sendVisionRequest(text.ifBlank { "این تصویر را تحلیل کن و چیدمان و اجزای آن را برای ساخت برنامه توضیح بده." }, image)
-                else sendAiRequest(text)
+                when {
+                    file != null -> sendFileAnalysisRequest(text.ifBlank { "این فایل را بررسی کن. نوع فایل، ساختار، محتوای قابل استخراج، خطاها و نکات مهم را توضیح بده." }, file)
+                    image != null -> sendVisionRequest(text.ifBlank { "این تصویر را تحلیل کن و چیدمان و اجزای آن را برای ساخت برنامه توضیح بده." }, image)
+                    else -> sendAiRequest(text)
+                }
             }
         }
         dialog.show()
+        expandCloudflareDialog(dialog)
+    }
+
+    private fun sendFileAnalysisRequest(userPrompt: String, fileUri: Uri) {
+        val base = prefs.getString("ai_worker_url", "").orEmpty().trimEnd('/')
+        val token = aiAccessTokenForSession ?: return
+        aiRequestRunning = true
+        updateProjectReport("در حال آماده‌سازی فایل برای تحلیل Cloudflare")
+        val progressDialog = AlertDialog.Builder(this)
+            .setTitle("تحلیل فایل با Cloudflare")
+            .setMessage("در حال خواندن فایل و ارسال امن درخواست احراز هویت‌شده...")
+            .setCancelable(false).create()
+        progressDialog.show()
+        aiExecutor.execute {
+            var connection: HttpURLConnection? = null
+            var answer = ""
+            var error = ""
+            try {
+                val displayName = contentResolver.query(fileUri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                } ?: "selected-file"
+                val mime = contentResolver.getType(fileUri) ?: "application/octet-stream"
+                val bytes = contentResolver.openInputStream(fileUri)?.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > 3_500_000) throw IllegalArgumentException("حجم فایل بیش از ۳٫۵ مگابایت است. فعلاً فایل کوچک‌تری انتخاب کنید.")
+                        out.write(buffer, 0, count)
+                    }
+                    out.toByteArray()
+                } ?: throw IllegalStateException("خواندن فایل انتخاب‌شده ممکن نشد")
+                if (bytes.isEmpty()) throw IllegalArgumentException("فایل خالی است")
+                val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                val payload = org.json.JSONObject()
+                    .put("fileName", displayName)
+                    .put("mimeType", mime)
+                    .put("contentBase64", encoded)
+                    .put("prompt", userPrompt)
+                connection = (URL("$base/v1/files/analyze").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 25000
+                    readTimeout = 120000
+                    doOutput = true
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val result = org.json.JSONObject(body)
+                if (code !in 200..299 || !result.optBoolean("ok", false)) error = result.optString("error", "پاسخ ناموفق از Worker (HTTP $code)")
+                else answer = result.optString("answer", "پاسخ تحلیل فایل دریافت نشد")
+            } catch (e: Exception) { error = e.message ?: "خطای تحلیل فایل" }
+            finally { connection?.disconnect(); aiRequestRunning = false }
+            runOnUiThread {
+                progressDialog.dismiss()
+                selectedAnalysisFile = null
+                cloudflareAttachmentStatus?.text = "تصویر: انتخاب نشده\nفایل: انتخاب نشده"
+                if (error.isNotBlank()) {
+                    updateProjectReport("تحلیل فایل ناموفق بود: $error")
+                    AlertDialog.Builder(this).setTitle("خطا در تحلیل فایل").setMessage(error)
+                        .setPositiveButton("باشه", null).show()
+                } else {
+                    updateProjectReport("پاسخ تحلیل فایل از Cloudflare دریافت شد")
+                    AlertDialog.Builder(this).setTitle("نتیجه تحلیل فایل").setMessage(answer)
+                        .setPositiveButton("کپی پاسخ") { _, _ ->
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("InWorking File Analysis", answer))
+                            toast("پاسخ کپی شد")
+                        }.setNegativeButton("بستن", null).show()
+                }
+            }
+        }
     }
 
     private fun sendVisionRequest(userPrompt: String, imageUri: Uri) {
@@ -4773,7 +5011,7 @@ class MainActivity : Activity() {
         }
         val visibleRows = homeNewsRows.count { it.visibility == View.VISIBLE }
         val visibleSeparators = homeNewsSeparators.count { it.visibility == View.VISIBLE }
-        val heightDp = if (visibleRows == 0) 0 else visibleRows * 20 + visibleSeparators + 2
+        val heightDp = if (visibleRows == 0) 0 else visibleRows * 17 + visibleSeparators + 2
         homeNewsFrame.layoutParams?.let { lp ->
             lp.height = dp(heightDp)
             homeNewsFrame.layoutParams = lp
@@ -4821,12 +5059,12 @@ class MainActivity : Activity() {
         if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 20, 20))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
-        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 30, 11))
+        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
-            targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 20, 14))
-            targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 20, 14))
-            targets.add(HomeSizingTarget("news2", "نوار خبر آبی سوم", homeNewsRows[2], 20, 14))
-            targets.add(HomeSizingTarget("news3", "نوار خبر آبی چهارم: شرق آسیا", homeNewsRows[3], 20, 14))
+            targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 17, 14))
+            targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 17, 14))
+            targets.add(HomeSizingTarget("news2", "نوار خبر آبی سوم", homeNewsRows[2], 17, 14))
+            targets.add(HomeSizingTarget("news3", "نوار خبر آبی چهارم: شرق آسیا", homeNewsRows[3], 17, 14))
         }
         if (::homeRootView.isInitialized) {
             val buttons = mutableListOf<Button>()
@@ -4860,7 +5098,7 @@ class MainActivity : Activity() {
             applyRowDistribution(target)
         }
         if (::homeNewsFrame.isInitialized) {
-            val total = (0..3).sumOf { index -> prefs.getInt("home_news${index}_height", 20) } + 5
+            val total = (0..3).sumOf { index -> prefs.getInt("home_news${index}_height", 17) } + 5
             homeNewsFrame.layoutParams?.let { lp -> lp.height = dp(total); homeNewsFrame.layoutParams = lp }
         }
     }
@@ -5632,8 +5870,18 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (requestCode == fileAnalysisRequest && resultCode == RESULT_OK && data?.data != null) {
+            selectedAnalysisFile = data.data
+            selectedVisionImage = null
+            cloudflareAttachmentStatus?.text = "تصویر: انتخاب نشده\nفایل: آماده ارسال"
+            try { contentResolver.takePersistableUriPermission(data.data!!, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            toast("فایل انتخاب شد؛ اکنون درخواست تحلیل را ارسال کنید")
+            return
+        }
         if (requestCode == visionImageRequest && resultCode == RESULT_OK && data?.data != null) {
             selectedVisionImage = data.data
+            selectedAnalysisFile = null
+            cloudflareAttachmentStatus?.text = "تصویر: آماده ارسال\nفایل: انتخاب نشده"
             try { contentResolver.takePersistableUriPermission(data.data!!, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
             toast("تصویر انتخاب شد؛ اکنون دکمه ارسال را بزنید")
         }

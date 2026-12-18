@@ -1,0 +1,20 @@
+InWorking 5.23 - News and Economy Ticker Height Update
+
+Implemented:
+- All four blue news ticker rows now use 17dp height.
+- The orange learning/economy ticker height is reduced from 30dp to 27dp (3dp less).
+- The combined blue news panel height calculation now uses 17dp per visible ticker row, preserving separator spacing and Hide behavior.
+- A one-time SharedPreferences migration applies the new 17dp/27dp dimensions even on installations that previously stored 20dp/30dp values.
+- Version updated from 5.22 (versionCode 48) to 5.23 (versionCode 49).
+
+Not implemented in this ZIP:
+- Suggested-word selection/removal/replacement behavior and the requested third-row word list. The supplied InWorking project contains no custom suggested-word bar or keyboard/IME implementation; its Kotlin sources are MainActivity.kt and DownloadActivity.kt. These changes appear to belong to the separate FastKeysWork keyboard project. No unrelated keyboard code was invented or added to InWorking.
+
+Preserved:
+- News ticker text size and controls, including Next/Previous/Stop.
+- Existing Hide visibility controls and per-row sizing settings apart from the requested one-time migration.
+- Google sign-in and Cloudflare implementation were not intentionally changed.
+
+Build status:
+- Source changes completed.
+- Android Gradle build was not run in this environment.

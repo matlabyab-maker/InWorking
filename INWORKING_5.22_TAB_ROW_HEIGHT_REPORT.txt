@@ -1,0 +1,16 @@
+InWorking 5.22 - Tab Row Height Adjustment
+
+Requested change:
+- Reduce the overall browser tab row height by exactly 3dp.
+
+Implementation:
+- MainActivity.kt: reduced the tab row container height from 45dp to 42dp.
+- MainActivity.kt: reduced the tabs scroll area's requested height from 45dp to 42dp.
+- app/build.gradle: versionCode incremented from 47 to 48; versionName updated from 5.21 to 5.22.
+
+Preserved:
+- Tab button width, text size, labels, click behavior, long-press behavior, and tab management logic.
+- Google sign-in and Cloudflare integration code were not intentionally changed.
+
+Build status:
+- Source edit completed. Build was not run in this environment.
