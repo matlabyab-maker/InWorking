@@ -1,0 +1,15 @@
+InWorking 5.14 - Automatic Download Timestamp
+
+Implemented:
+- Add the local date and time automatically to downloaded filenames.
+- Format: original-name_yyyy-MM-dd_HH-mm-ss.extension
+- Preserve the original file extension.
+- Applied to standard HTTP/HTTPS DownloadManager downloads.
+- Applied to Save As after confirmation.
+- Applied to Blob/data downloads when download processing starts.
+- Timestamp is generated at the moment the user confirms/starts the download.
+
+Example: report_2026-12-18_20-45-09.pdf
+
+The user's sensitive next development stage remains untouched.
+Build status: Gradle assembleDebug has not been run.

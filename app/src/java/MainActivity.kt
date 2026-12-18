@@ -39,6 +39,9 @@ import java.io.ByteArrayOutputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -143,7 +146,11 @@ class MainActivity : Activity() {
     private lateinit var newsTopText: TextView
     private lateinit var newsMiddleText: TextView
     private lateinit var newsBottomText: TextView
+    private lateinit var newsEastAsiaText: TextView
     private lateinit var newsPlayButton: Button
+    private lateinit var newsNextButton: Button
+    private lateinit var newsPreviousButton: Button
+    private var activeNewsRowIndex = 0
     private lateinit var learningTickerText: TextView
     private lateinit var learningPlayButton: Button
     private var newsRunning = true
@@ -455,35 +462,45 @@ class MainActivity : Activity() {
         val topNewsRow = makeNewsRow("هواشناسی • زلزله • بازار")
         val middleNewsRow = makeNewsRow("سیاست • جهان • آسیا")
         val bottomNewsRow = makeNewsRow("سلامت • علم • فرهنگ")
+        val eastAsiaNewsRow = makeNewsRow("شرق آسیا • چین • ژاپن")
         newsTopText = topNewsRow.second
         newsMiddleText = middleNewsRow.second
         newsBottomText = bottomNewsRow.second
+        newsEastAsiaText = eastAsiaNewsRow.second
         homeNewsRows.clear()
         homeNewsSeparators.clear()
-        listOf(topNewsRow, middleNewsRow, bottomNewsRow).forEachIndexed { index, pair ->
+        listOf(topNewsRow, middleNewsRow, bottomNewsRow, eastAsiaNewsRow).forEachIndexed { index, pair ->
             homeNewsRows.add(pair.first)
             newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(20)))
-            if (index < 2) {
+            if (index < 3) {
                 val separator = View(this).apply { setBackgroundColor(Color.rgb(170,195,215)) }
                 homeNewsSeparators.add(separator)
                 newsPanel.addView(separator, LinearLayout.LayoutParams(-1, dp(1)))
             }
         }
         newsPlayButton = button("توقف", 9f, Color.rgb(255,224,150)) { toggleNewsTicker() }
+        newsNextButton = button("Next", 9f, Color.rgb(210,230,245)) { moveNewsFocus(1) }
+        newsPreviousButton = button("Previous", 8f, Color.rgb(210,230,245)) { moveNewsFocus(-1) }
+        val newsControls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(205,225,243))
+        }
+        newsControls.addView(newsNextButton, LinearLayout.LayoutParams(-1, 0, 1f))
+        newsControls.addView(newsPreviousButton, LinearLayout.LayoutParams(-1, 0, 1f))
+        newsControls.addView(newsPlayButton, LinearLayout.LayoutParams(-1, 0, 1f))
         val newsFrame = FrameLayout(this)
         homeNewsFrame = newsFrame
         newsFrame.addView(newsPanel, FrameLayout.LayoutParams(-1, -1))
-        newsFrame.addView(newsPlayButton, FrameLayout.LayoutParams(dp(48), -1, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
-        newsPanel.setPadding(dp(1), 0, dp(43), 0)
-        root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(64)))
+        newsFrame.addView(newsControls, FrameLayout.LayoutParams(dp(66), -1, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
+        newsPanel.setPadding(dp(1), 0, dp(68), 0)
+        root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(85)))
         homeRootView = root
-        // One-time compact layout migration: apply the requested settings to all three blue news bars.
-        if (!prefs.getBoolean("news_bars_compact_v1_applied", false)) {
+        // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
+        if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
             prefs.edit()
-                .putInt("home_news0_height", 20).putInt("home_news0_font", 14).putInt("home_news0_width", 100).putBoolean("home_news0_fill", true)
-                .putInt("home_news1_height", 20).putInt("home_news1_font", 14).putInt("home_news1_width", 100).putBoolean("home_news1_fill", true)
-                .putInt("home_news2_height", 20).putInt("home_news2_font", 14).putInt("home_news2_width", 100).putBoolean("home_news2_fill", true)
-                .putBoolean("news_bars_compact_v1_applied", true)
+                .putInt("home_news3_height", 20).putInt("home_news3_font", 14).putInt("home_news3_width", 100).putBoolean("home_news3_fill", true)
+                .putBoolean("news_east_asia_bar_v1_applied", true)
                 .apply()
         }
         applyAllHomeSizing()
@@ -871,7 +888,7 @@ class MainActivity : Activity() {
         fun beginDownload(name: String?, mime: String?) {
             try {
                 output?.close()
-                fileName = cleanDownloadName(name ?: "download").ifBlank { "download" }
+                fileName = addDownloadTimestamp(cleanDownloadName(name ?: "download").ifBlank { "download" })
                 mimeType = mime?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
                 tempFile = File(cacheDir, "inworking_blob_${System.currentTimeMillis()}.part")
                 output = FileOutputStream(tempFile!!, false)
@@ -1077,9 +1094,21 @@ class MainActivity : Activity() {
 
     private fun toggleNewsTicker() {
         newsRunning = !newsRunning
-        listOf(newsTopText, newsMiddleText, newsBottomText).forEach { it.isSelected = newsRunning }
+        listOf(newsTopText, newsMiddleText, newsBottomText, newsEastAsiaText).forEach { it.isSelected = newsRunning }
         newsPlayButton.text = if (newsRunning) "توقف" else "پخش"
         toast(if (newsRunning) "نمایش نوارهای خبری اجرا شد" else "نمایش نوارهای خبری متوقف شد")
+    }
+
+    private fun moveNewsFocus(direction: Int) {
+        if (homeNewsRows.size != 4) return
+        activeNewsRowIndex = (activeNewsRowIndex + direction + 4) % 4
+        homeNewsRows.forEachIndexed { index, row ->
+            val label = row.getChildAt(0) as? TextView ?: return@forEachIndexed
+            label.setBackgroundColor(if (index == activeNewsRowIndex) Color.rgb(255, 224, 150) else Color.rgb(225, 238, 248))
+            label.setTextColor(if (index == activeNewsRowIndex) Color.rgb(90, 55, 10) else Color.rgb(28, 76, 105))
+        }
+        val names = listOf("هواشناسی، زلزله و بازار", "سیاست و اخبار جهان", "سلامت، علم و فرهنگ", "چین، ژاپن و شرق آسیا")
+        toast("نوار انتخاب‌شده: ${names[activeNewsRowIndex]}")
     }
 
     private fun showLearningItem(step: Int) {
@@ -1198,7 +1227,7 @@ class MainActivity : Activity() {
                 val query = input.text.toString().trim()
                 latestTickerSearchText = query
                 if (query.isBlank()) { toast("عبارت جست‌وجو را وارد کنید"); return@setPositiveButton }
-                val all = listOf(newsTopText.text, newsMiddleText.text, newsBottomText.text, learningTickerText.text)
+                val all = listOf(newsTopText.text, newsMiddleText.text, newsBottomText.text, newsEastAsiaText.text, learningTickerText.text)
                     .joinToString(" • ")
                 val pos = all.indexOf(query, ignoreCase = true)
                 if (pos >= 0) {
@@ -1245,9 +1274,21 @@ class MainActivity : Activity() {
                 "https://news.google.com/rss/search?q=%D8%B9%D9%84%D9%85+OR+%D9%81%D9%86%D8%A7%D9%88%D8%B1%DB%8C+OR+%D9%81%D8%B1%D9%87%D9%86%DA%AF+OR+%D9%87%D9%86%D8%B1&hl=fa&gl=IR&ceid=IR:fa",
                 "https://news.google.com/rss/search?q=%D9%82%DB%8C%D9%85%D8%AA+%D8%B7%D9%84%D8%A7+OR+%D8%B3%DA%A9%D9%87+OR+%D8%AF%D9%84%D8%A7%D8%B1+OR+%DB%8C%D9%88%D8%B1%D9%88+OR+%D9%85%D8%B3%DA%A9%D9%86+OR+%D9%82%DB%8C%D9%85%D8%AA+%D8%A8%D8%B1%D9%86%D8%AC+OR+%DA%AF%D9%88%D8%B4%D8%AA&hl=fa&gl=IR&ceid=IR:fa"
             )
+            val eastAsiaQuery = "China OR Japan OR South Korea OR North Korea OR Taiwan OR Hong Kong OR Mongolia OR Vietnam OR Thailand OR Singapore OR Indonesia OR Philippines OR Malaysia OR Myanmar OR Cambodia OR Laos"
+            val eastAsiaQueryEncoded = java.net.URLEncoder.encode(eastAsiaQuery, "UTF-8")
+            val eastAsiaFeeds = listOf(
+                "https://news.google.com/rss/search?q=$eastAsiaQueryEncoded&hl=fa&gl=IR&ceid=IR:fa",
+                "https://news.google.com/rss/search?q=$eastAsiaQueryEncoded&hl=en-US&gl=US&ceid=US:en",
+                "https://news.google.com/rss/search?q=China%20OR%20Japan%20OR%20South%20Korea%20site%3Aapnews.com%20OR%20site%3Areuters.com%20OR%20site%3Abbc.com&hl=en-US&gl=US&ceid=US:en",
+                "https://news.google.com/rss/search?q=Japan%20OR%20China%20OR%20Korea%20site%3Ascmp.com%20OR%20site%3Anhk.or.jp%20OR%20site%3Achannelnewsasia.com&hl=en-US&gl=US&ceid=US:en"
+            )
             val headlines = mutableListOf<String>()
             feeds.forEach { feed -> try { headlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
+            val eastAsiaHeadlines = mutableListOf<String>()
+            eastAsiaFeeds.forEach { feed -> try { eastAsiaHeadlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
             val distinct = headlines.distinct().take(100)
+            val eastAsiaTerms = listOf("چین", "ژاپن", "کره", "تایوان", "هنگ کنگ", "مغولستان", "ویتنام", "تایلند", "سنگاپور", "اندونزی", "فیلیپین", "مالزی", "میانمار", "کامبوج", "لائوس", "China", "Japan", "Korea", "Taiwan", "Hong Kong", "Mongolia", "Vietnam", "Thailand", "Singapore", "Indonesia", "Philippines", "Malaysia", "Myanmar", "Cambodia", "Laos")
+            val eastAsia = (eastAsiaHeadlines + distinct.filter { title -> eastAsiaTerms.any { title.contains(it, true) } }).distinct().take(18)
             val justiceTerms = listOf("سهام عدالت", "سود سهام", "جاماندگان سهام", "واریز سود")
             val justice = distinct.filter { title -> justiceTerms.any { title.contains(it, true) } }.take(3)
             val worldTerms = listOf("چین", "ژاپن", "ویتنام", "هانوی", "فرانسه", "پاریس", "توکیو", "پکن", "اروپا", "آمریکا", "کانادا", "جهان", "بین الملل", "بین‌الملل")
@@ -1274,7 +1315,8 @@ class MainActivity : Activity() {
                     newsTopText.text = styledTop
                     newsMiddleText.text = middleLine
                     newsBottomText.text = bottomLine
-                    listOf(newsTopText, newsMiddleText, newsBottomText).forEach { it.isSelected = newsRunning }
+                    newsEastAsiaText.text = eastAsia.joinToString("     •     ").ifBlank { "اخبار چین، ژاپن و سایر کشورهای شرق آسیا در حال دریافت است" }
+                    listOf(newsTopText, newsMiddleText, newsBottomText, newsEastAsiaText).forEach { it.isSelected = newsRunning }
                     seedLearningItems()
                     if (learningItems.isNotEmpty() && learningIndex == 0) learningTickerText.text = learningItems[0]
                     learningItems.removeAll { it.startsWith("خبرهای اقتصادی بازار:") }
@@ -1577,7 +1619,7 @@ class MainActivity : Activity() {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val chosen = cleanDownloadName(nameInput.text.toString())
+                val chosen = addDownloadTimestamp(cleanDownloadName(nameInput.text.toString()))
                 if (chosen.isBlank()) { nameInput.error = "نام فایل را وارد کن"; return@setOnClickListener }
                 val editedUrl = normalizeDownloadUrl(urlInput.text.toString())
                 if (editedUrl == null) { urlInput.error = "پیوند معتبر http یا https وارد کنید"; return@setOnClickListener }
@@ -1587,7 +1629,7 @@ class MainActivity : Activity() {
                 dialog.dismiss()
             }
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                val chosen = cleanDownloadName(nameInput.text.toString())
+                val chosen = addDownloadTimestamp(cleanDownloadName(nameInput.text.toString()))
                 if (chosen.isBlank()) { nameInput.error = "نام فایل را وارد کن"; return@setOnClickListener }
                 val editedUrl = normalizeDownloadUrl(urlInput.text.toString())
                 if (editedUrl == null) { urlInput.error = "پیوند معتبر http یا https وارد کنید"; return@setOnClickListener }
@@ -1655,6 +1697,20 @@ class MainActivity : Activity() {
     private fun cleanDownloadName(raw: String): String {
         val cleaned = raw.trim().replace(Regex("[\\\\/:*?\\\"<>|]"), "_").trim('.')
         return cleaned.take(180)
+    }
+
+    /** Adds the device-local date/time once, immediately before the extension. */
+    private fun addDownloadTimestamp(rawName: String): String {
+        val safeName = cleanDownloadName(rawName).ifBlank { "download" }
+        val dot = safeName.lastIndexOf('.')
+        val hasExtension = dot > 0 && dot < safeName.lastIndex
+        val base = if (hasExtension) safeName.substring(0, dot) else safeName
+        val extension = if (hasExtension) safeName.substring(dot) else ""
+        // Avoid duplicating the suffix if a filename passes through this helper twice.
+        val timestampSuffix = Regex("_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}$")
+        if (timestampSuffix.containsMatchIn(base)) return safeName
+        val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+        return cleanDownloadName("${base}_${timestamp}${extension}")
     }
 
     private fun startDownloadManager(item: PendingDownload) {
@@ -4681,10 +4737,11 @@ class MainActivity : Activity() {
         if (::homeTabsRow.isInitialized) targets.add(HomeVisibilityTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow))
         if (::progressTrack.isInitialized) targets.add(HomeVisibilityTarget("progress", "نوار پیشرفت بارگذاری صفحه", progressTrack))
         if (::homeLearningBar.isInitialized) targets.add(HomeVisibilityTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar))
-        if (homeNewsRows.size == 3) {
+        if (homeNewsRows.size == 4) {
             targets.add(HomeVisibilityTarget("news0", "خبر آبی اول: هواشناسی، زلزله، بازار", homeNewsRows[0]))
             targets.add(HomeVisibilityTarget("news1", "خبر آبی دوم: سیاست، جهان، آسیا", homeNewsRows[1]))
             targets.add(HomeVisibilityTarget("news2", "خبر آبی سوم: سلامت، علم، فرهنگ", homeNewsRows[2]))
+            targets.add(HomeVisibilityTarget("news3", "خبر آبی چهارم: چین، ژاپن و شرق آسیا", homeNewsRows[3]))
         }
         return targets
     }
@@ -4698,7 +4755,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateNewsPanelHeight() {
-        if (!::homeNewsFrame.isInitialized || homeNewsRows.size != 3) return
+        if (!::homeNewsFrame.isInitialized || homeNewsRows.size != 4) return
         homeNewsSeparators.forEachIndexed { index, separator ->
             val beforeVisible = homeNewsRows[index].visibility == View.VISIBLE
             val afterVisible = homeNewsRows[index + 1].visibility == View.VISIBLE
@@ -4755,10 +4812,11 @@ class MainActivity : Activity() {
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 30, 11))
-        if (homeNewsRows.size == 3) {
+        if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 20, 14))
             targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 20, 14))
             targets.add(HomeSizingTarget("news2", "نوار خبر آبی سوم", homeNewsRows[2], 20, 14))
+            targets.add(HomeSizingTarget("news3", "نوار خبر آبی چهارم: شرق آسیا", homeNewsRows[3], 20, 14))
         }
         if (::homeRootView.isInitialized) {
             val buttons = mutableListOf<Button>()
@@ -4792,7 +4850,7 @@ class MainActivity : Activity() {
             applyRowDistribution(target)
         }
         if (::homeNewsFrame.isInitialized) {
-            val total = (0..2).sumOf { index -> prefs.getInt("home_news${index}_height", 20) } + 4
+            val total = (0..3).sumOf { index -> prefs.getInt("home_news${index}_height", 20) } + 5
             homeNewsFrame.layoutParams?.let { lp -> lp.height = dp(total); homeNewsFrame.layoutParams = lp }
         }
     }

@@ -1,4 +1,4 @@
-# InWorking 5.12 — Android Browser + Cloudflare Workers AI
+# InWorking 5.15 — Android Browser + Cloudflare Workers AI
 
 ## Project identity
 - Android app and repository name: InWorking
@@ -6,6 +6,12 @@
 - Main Android source: `app/src/java/MainActivity.kt`
 - Cloudflare Worker: `cloudflare-worker/src/index.js`
 - Worker name used in the existing setup: `inworking-bridge`
+
+## Changes in 5.13
+- Added a fourth bottom news ticker dedicated to China, Japan, Korea, Taiwan and other East Asian countries, using separate Google News RSS searches in Persian and English and additional international/regional source filters.
+- Added a vertical control column at the right edge of the news panel: Next, Previous, then Stop/Play. Next/Previous select and highlight one of the four news rows; Stop/Play controls marquee movement for all four rows.
+- Added the East Asia row as an independent Hide target and a sizing target, with persisted visibility and sizing preferences.
+- Preserved existing sizing preferences for the original three news bars during the fourth-row migration.
 
 ## Changes in 5.12
 - Replaced the former bottom-toolbar Copy/Past group with one Hide button.
@@ -56,4 +62,14 @@ GitHub Actions is configured for every pushed branch and manual dispatch. It use
 
 
 ## Project status ledger
-See `InWorking_Status_v5.12.txt` for implemented items, limitations, and tests still required.
+See `InWorking_Status_v5.15.txt` for implemented items, limitations, and tests still required.
+
+
+## Version 5.14 - Download filenames
+Downloaded files automatically receive a local date/time suffix in the form `_yyyy-MM-dd_HH-mm-ss` before the extension. This applies to standard HTTP/HTTPS downloads, Save As, and Blob/data downloads.
+
+
+## Version 5.15 - Download timestamp safety
+- Kept automatic local date/time suffixes for HTTP/HTTPS, Save As, and Blob/data downloads.
+- Added a guard so an already timestamped filename is not timestamped a second time.
+- The suffix remains immediately before the original extension, which is preserved.

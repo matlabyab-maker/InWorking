@@ -1,0 +1,25 @@
+INWORKING 5.14 — REQUIREMENTS AND DELIVERY LEDGER
+
+IMPLEMENTED
+1. All previously implemented 5.12 Hide behavior retained.
+2. Added a fourth East Asia news ticker below the original three news bars.
+3. Added Persian- and English-language Google News RSS searches for China, Japan and other East Asian countries, plus searches filtered toward AP, Reuters, BBC, SCMP, NHK and Channel News Asia.
+4. Added a vertical control column at the right edge of the news panel: Next, Previous, Stop/Play.
+5. Next/Previous cycle and highlight the active news row; Stop/Play controls marquee movement across all four news rows.
+6. Added independent Hide/show control for the fourth ticker.
+7. Added the fourth ticker to per-row sizing settings.
+8. Preserved prior sizing preferences for the original three news rows during migration.
+9. Updated app version to 5.14 / versionCode 39.
+
+NOT IMPLEMENTED / NOT AUTHORIZED
+1. The sensitive next development stage has not been started.
+2. No Cloudflare Worker code, deployment, tokens, or secrets were changed.
+
+PARTIAL / NEEDS TESTING
+1. assembleDebug not run because Gradle and Android SDK are unavailable in this environment.
+2. GitHub Actions must confirm compilation and APK packaging.
+3. On-device test required for RSS retrieval, four-row layout, Next/Previous, Stop/Play, Hide persistence and sizing.
+4. RSS sources may be blocked or return different results depending on network and region.
+
+New in 5.14: automatic local date/time suffix on download filenames, preserving extensions. See INWORKING_5.14_DOWNLOAD_TIMESTAMP_REPORT.txt.
+Build verification: assembleDebug not run.

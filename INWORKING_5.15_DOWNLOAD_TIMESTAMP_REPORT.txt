@@ -1,0 +1,17 @@
+INWORKING 5.15 — DOWNLOAD TIMESTAMP UPDATE
+
+IMPLEMENTED
+1. Automatic device-local date/time suffix remains enabled for standard HTTP/HTTPS downloads.
+2. Save As uses the same timestamped filename.
+3. Blob/data downloads use the same timestamped filename before publishing or Save As.
+4. Timestamp format: _yyyy-MM-dd_HH-mm-ss, placed before the original extension.
+5. Added an idempotence guard: if the base filename already ends with a timestamp in this format, a second timestamp is not appended.
+6. Original filename and extension are otherwise preserved.
+7. App version updated to 5.15 / versionCode 41.
+
+NOT VERIFIED
+1. Gradle assembleDebug was not run in this environment; no successful APK build is claimed.
+2. Runtime behavior still requires testing on an Android device for HTTP, Save As, and Blob/data downloads.
+
+SENSITIVE NEXT DEVELOPMENT STAGE
+No work was started on the user's separately identified sensitive next stage.

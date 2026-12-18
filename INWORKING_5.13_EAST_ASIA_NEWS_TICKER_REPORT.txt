@@ -1,0 +1,24 @@
+INWORKING 5.13 — FOURTH NEWS TICKER AND CONTROLS
+
+IMPLEMENTED
+1. Added a fourth news row below the existing three, labeled for East Asia / China / Japan.
+2. Added dedicated Google News RSS queries in Persian and English covering China, Japan, North Korea, South Korea, Taiwan, Hong Kong, Mongolia, Vietnam, Thailand, Singapore, Indonesia, Philippines, Malaysia, Myanmar, Cambodia and Laos.
+3. Added source-filtered international/regional searches targeting AP, Reuters, BBC, SCMP, NHK and Channel News Asia.
+4. Kept the same row construction, text size, height, marquee behavior and per-row sizing controls as the existing news bars.
+5. Added a vertical control column on the right edge in this order: Next, Previous, Stop/Play.
+6. Next and Previous cycle the active news row and highlight its category label. Stop/Play starts or stops marquee movement on all four news rows.
+7. Added the fourth row to the Hide checklist as an independent item, with saved visibility.
+8. Added the fourth row to the existing sizing controls.
+9. The one-time migration initializes defaults only for the new fourth row and preserves prior user sizing preferences for the first three rows.
+10. App version updated to 5.13 / versionCode 39.
+
+NOT IMPLEMENTED / OUT OF SCOPE
+1. No changes were made to the sensitive next stage mentioned by the user.
+2. No Cloudflare Worker deployment or secret changes were made.
+
+PARTIAL / NEEDS TESTING
+1. Android assembleDebug was not run: Gradle and Android SDK are unavailable in this execution environment.
+2. RSS availability and regional feed relevance require on-device network testing; feeds may be unavailable in some regions or networks.
+3. Verify Next/Previous highlighting and Stop/Play behavior on device.
+4. Verify independent Hide/show and saved sizing for the fourth row.
+5. Verify layout on narrow screens and after hiding one or more news rows.
