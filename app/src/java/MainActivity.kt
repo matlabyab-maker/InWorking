@@ -71,8 +71,8 @@ class MainActivity : Activity() {
     private lateinit var tabsScroll: HorizontalScrollView
     private lateinit var goButton: Button
     private lateinit var downloadsButton: Button
-    private lateinit var upButton: Button
-    private lateinit var downButton: Button
+    private lateinit var pageScrollButton: Button
+    private var pageScrollUpNext = true
     private lateinit var tabsButton: Button
     private var lastFocusedEditText: EditText? = null
     private val hourlyLightShowHandler = Handler(Looper.getMainLooper())
@@ -248,20 +248,33 @@ class MainActivity : Activity() {
         top.addView(button("ChatGPT", 10f, Color.rgb(255,205,145)) { address.setText("https://chatgpt.com/"); navigate() }, weight(.48f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
         top.addView(button("Save\nPage", 13f, Color.rgb(255,183,115)) { savePage() }, weight(.62f,48))
+        top.addView(button("Hide", 11f, Color.rgb(255,239,180)) { showHomeHideSettings() }, weight(.42f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
         downloadsButton = button("Downloads", 10f, Color.rgb(255,247,208)) { downloads() }
         top.addView(downloadsButton, weight(.48f,48))
-        // One combined page-scroll control with two independent touch areas.
-        val pageScrollControl = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.rgb(255,247,208))
+        // A single page-scroll key alternates between upward and downward scrolling.
+        pageScrollButton = button("Page ↑", 10f, Color.rgb(255,247,208)) {
+            val web = current()
+            if (web != null) {
+                val stateScript = "JSON.stringify({up:window.scrollY>5,down:(document.documentElement.scrollHeight-window.innerHeight)>window.scrollY+5})"
+                web.evaluateJavascript(stateScript) { result ->
+                    val state = try { org.json.JSONObject(result?.trim('"')?.replace("\\\"", "\"") ?: "{}") } catch (_: Exception) { org.json.JSONObject() }
+                    val canUp = state.optBoolean("up", true)
+                    val canDown = state.optBoolean("down", true)
+                    val directionUp = when {
+                        pageScrollUpNext && canUp -> true
+                        !pageScrollUpNext && canDown -> false
+                        canUp -> true
+                        canDown -> false
+                        else -> pageScrollUpNext
+                    }
+                    scroll(directionUp)
+                    pageScrollUpNext = !directionUp
+                    pageScrollButton.text = if (pageScrollUpNext) "Page ↑" else "Page ↓"
+                }
+            }
         }
-        upButton = button("Up Page", 10f, Color.rgb(255,247,208)) { scroll(true) }
-        pageScrollControl.addView(upButton, LinearLayout.LayoutParams(0, dp(48), .30f))
-        downButton = button("Down Page", 10f, Color.rgb(255,247,208)) { scroll(false) }
-        pageScrollControl.addView(downButton, LinearLayout.LayoutParams(0, dp(48), .38f))
-        top.addView(pageScrollControl, weight(.68f,48))
+        top.addView(pageScrollButton, weight(.68f,48))
         top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
             LinearLayout.LayoutParams(dp(1), dp(28)))
@@ -383,12 +396,6 @@ class MainActivity : Activity() {
                 )
                 bottom.addView(textAndScreen, LinearLayout.LayoutParams(0, dp(70), 0.82f))
 
-                // Hide replaces the former Copy/Past controls and remains permanently available.
-                bottom.addView(
-                    button("Hide", 14f, Color.rgb(255,239,180)) { showHomeHideSettings() },
-                    LinearLayout.LayoutParams(0, dp(70), 0.82f)
-                )
-
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
                 bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(70), 0.82f))
@@ -397,7 +404,11 @@ class MainActivity : Activity() {
         bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(62)))
         bottom.addView(
             button("Cloudflare", 12f, Color.rgb(255,196,125)) { showCloudflareHub() },
-            LinearLayout.LayoutParams(0, dp(70), 1.05f)
+            LinearLayout.LayoutParams(0, dp(70), 1.00f)
+        )
+        bottom.addView(
+            button("Cloudflare Answer", 10f, Color.rgb(255,224,170)) { showAiAssistant() },
+            LinearLayout.LayoutParams(0, dp(70), 1.18f)
         )
         bottom.addView(
             button("Send",24f,Color.rgb(255,247,208)) { pageSend() },
@@ -1487,22 +1498,21 @@ class MainActivity : Activity() {
     }
 
     private fun updateScrollButtonState(web: WebView) {
-        if (!::upButton.isInitialized || !::downButton.isInitialized || !isActive(web)) return
+        if (!::pageScrollButton.isInitialized || !isActive(web)) return
         web.evaluateJavascript("window.__iwScrollState ? window.__iwScrollState() : JSON.stringify({up:window.scrollY>5,down:(document.documentElement.scrollHeight-window.innerHeight)>window.scrollY+5})") { result ->
-            if (!isActive(web) || !::upButton.isInitialized || !::downButton.isInitialized) return@evaluateJavascript
+            if (!isActive(web) || !::pageScrollButton.isInitialized) return@evaluateJavascript
             try {
                 val state = org.json.JSONObject(result?.trim('"')?.let { it.replace("\\\"", "\"") } ?: "{}")
                 val canUp = state.optBoolean("up", false)
                 val canDown = state.optBoolean("down", false)
-                upButton.isEnabled = canUp
-                downButton.isEnabled = canDown
-                upButton.alpha = if (canUp) 1f else 0.55f
-                downButton.alpha = if (canDown) 1f else 0.55f
+                if (pageScrollUpNext && !canUp && canDown) pageScrollUpNext = false
+                else if (!pageScrollUpNext && !canDown && canUp) pageScrollUpNext = true
+                pageScrollButton.text = if (pageScrollUpNext) "Page ↑" else "Page ↓"
+                pageScrollButton.isEnabled = canUp || canDown
+                pageScrollButton.alpha = if (canUp || canDown) 1f else 0.55f
             } catch (_: Exception) {
-                upButton.isEnabled = true
-                downButton.isEnabled = true
-                upButton.alpha = 1f
-                downButton.alpha = 1f
+                pageScrollButton.isEnabled = true
+                pageScrollButton.alpha = 1f
             }
         }
     }
@@ -2828,7 +2838,7 @@ class MainActivity : Activity() {
                 val encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 val payload = org.json.JSONObject()
                     .put("prompt", userPrompt)
-                    .put("image", "data:image/jpeg;base64,$encoded")
+                    .put("image", encoded)
                 connection = (URL("$base/v1/vision").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 25000
@@ -5758,8 +5768,7 @@ class MainActivity : Activity() {
         val buttonIcon = when {
             label.contains("Setup", true) -> "⚙"
             label.contains("Download", true) -> "↓"
-            label.contains("Up Page", true) -> "↑"
-            label.contains("Down Page", true) -> "↓"
+            label.contains("Page", true) -> "↕"
             label.contains("Save", true) -> "▣"
             label.contains("Favorite", true) -> "★"
             label.contains("History", true) -> "◷"

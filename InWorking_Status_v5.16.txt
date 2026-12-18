@@ -1,0 +1,17 @@
+INWORKING 5.16 — VISION ANDROID PAYLOAD ALIGNMENT
+
+IMPLEMENTED
+1. Android Vision request now sends raw Base64 without the data:image/jpeg;base64, prefix.
+2. Base64 encoding remains Base64.NO_WRAP.
+3. Existing /v1/vision endpoint, Bearer authorization header, JSON content type, image resize/compression, timeouts, and response handling are preserved.
+4. App version updated to 5.16 / versionCode 42.
+
+NOT IMPLEMENTED / NOT VERIFIED
+1. Cloudflare Worker was not changed or deployed; the complete current Worker source was not included in the supplied project ZIP or prior conversation export.
+2. No Cloudflare tokens, secrets, AI binding, or billing settings were changed.
+3. assembleDebug was not run; Gradle wrapper is absent from this project archive and SDK availability is not established.
+4. End-to-end Vision test requires the exact deployed Worker source/configuration and an on-device request.
+5. The guide's proposed Worker route block must be reconciled with the current complete Worker before any Worker edit.
+
+NEXT REQUIRED INPUT
+Provide the current complete Worker index.js (or export/download the full Worker source). Review and patch only /v1/vision while preserving authentication, CORS, /health, /v1/assistant, and Cloudflare management routes.

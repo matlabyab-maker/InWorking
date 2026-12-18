@@ -1,0 +1,20 @@
+INWORKING UI CHANGE REPORT
+Date: 2026-12-18
+Base version: 5.16 (versionCode 42)
+
+Implemented in app/src/java/MainActivity.kt:
+1. Added the "Cloudflare Answer" button beside the existing "Cloudflare" button in the bottom toolbar. It opens the existing text-and-image AI assistant flow (showAiAssistant); no Worker or AI request code was changed.
+2. Moved the "Hide" button from the bottom toolbar to the top toolbar, immediately beside "Save Page".
+3. Replaced the separate "Up Page" and "Down Page" buttons with one "Page ↑ / Page ↓" toggle button. It alternates direction and checks the current page's available scroll directions so it can use the available direction at page boundaries.
+
+Preserved:
+- Google Account integration.
+- Downloader implementation.
+- Existing Cloudflare connection and token storage.
+- Vision AI / Worker request implementation.
+- Other browser controls and news tickers.
+
+Build verification:
+- Source-level checks confirm there are no remaining upButton/downButton references.
+- A local Gradle build could not be run because this environment does not have Gradle or a Gradle wrapper in the supplied project.
+- Please run the existing GitHub Actions workflow to confirm the Android build.
