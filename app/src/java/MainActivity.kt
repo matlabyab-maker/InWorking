@@ -269,29 +269,7 @@ class MainActivity : Activity() {
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
         downloadsButton = button("Downloads", 10f, Color.rgb(255,247,208)) { downloads() }
         top.addView(downloadsButton, weight(.48f,48))
-        // A single page-scroll key alternates between upward and downward scrolling.
-        pageScrollButton = button("Page ↑", 10f, Color.rgb(255,247,208)) {
-            val web = current()
-            if (web != null) {
-                val stateScript = "JSON.stringify({up:window.scrollY>5,down:(document.documentElement.scrollHeight-window.innerHeight)>window.scrollY+5})"
-                web.evaluateJavascript(stateScript) { result ->
-                    val state = try { org.json.JSONObject(result?.trim('"')?.replace("\\\"", "\"") ?: "{}") } catch (_: Exception) { org.json.JSONObject() }
-                    val canUp = state.optBoolean("up", true)
-                    val canDown = state.optBoolean("down", true)
-                    val directionUp = when {
-                        pageScrollUpNext && canUp -> true
-                        !pageScrollUpNext && canDown -> false
-                        canUp -> true
-                        canDown -> false
-                        else -> pageScrollUpNext
-                    }
-                    scroll(directionUp)
-                    pageScrollUpNext = !directionUp
-                    pageScrollButton.text = if (pageScrollUpNext) "Page ↑" else "Page ↓"
-                }
-            }
-        }
-        top.addView(pageScrollButton, weight(.2267f,48))
+        // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
         top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,48))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
             LinearLayout.LayoutParams(dp(1), dp(28)))
@@ -333,7 +311,7 @@ class MainActivity : Activity() {
         }
         projectReportRow.addView(buildStatusBadge, LinearLayout.LayoutParams(dp(76), -1))
         homeProjectReportRow = projectReportRow
-        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(20)))
+        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(17)))
         projectReportRow.setOnLongClickListener { showProjectReportHistory(); true }
         projectReportHandler.postDelayed(projectReportCycleTask, 4500L)
 
@@ -388,33 +366,33 @@ class MainActivity : Activity() {
         )
         // Setup is the leftmost button in the bottom toolbar.
         bottom.addView(button("Setup", 13f, Color.rgb(255,183,115)) { setup() },
-            LinearLayout.LayoutParams(0, dp(70), 0.72f))
+            LinearLayout.LayoutParams(0, dp(64), 0.72f))
         items.forEachIndexed { i, item ->
             // Favorites and History are now in the upper toolbar; keep their actions there only.
             if (item.first != "Favorites" && item.first != "History") {
                 bottom.addView(
                     button(item.first, if(i==0||i==1) 10f else 14f, if(i%2==0) Color.rgb(255,247,208) else Color.rgb(255,239,180), item.second),
-                    LinearLayout.LayoutParams(0, dp(70), 0.78f)
+                    LinearLayout.LayoutParams(0, dp(64), 0.78f)
                 )
             }
             if (i == 1) {
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
-                bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(70), 0.82f))
+                bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(64), 0.82f))
             }
         }
         bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(62)))
         bottom.addView(
             button("Cloudflare", 12f, Color.rgb(255,196,125)) { showCloudflareHub() },
-            LinearLayout.LayoutParams(0, dp(70), 1.00f)
+            LinearLayout.LayoutParams(0, dp(64), 1.00f)
         )
         bottom.addView(
             button("Cloudflare Answer", 10f, Color.rgb(255,224,170)) { showAiAssistant() },
-            LinearLayout.LayoutParams(0, dp(70), 1.18f)
+            LinearLayout.LayoutParams(0, dp(64), 1.18f)
         )
         bottom.addView(
             button("Send",24f,Color.rgb(255,247,208)) { pageSend() },
-            LinearLayout.LayoutParams(dp(110),dp(70))
+            LinearLayout.LayoutParams(dp(110),dp(64))
         )
         homeControlStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -438,10 +416,22 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(dp(1), -1)
         )
         homeControlStrip.addView(
+            button("↑", 17f, Color.rgb(255,247,208)) { scroll(true) }.apply {
+                contentDescription = "Scroll page up"
+            },
+            LinearLayout.LayoutParams(0, -1, 0.55f)
+        )
+        homeControlStrip.addView(
+            button("↓", 17f, Color.rgb(255,247,208)) { scroll(false) }.apply {
+                contentDescription = "Scroll page down"
+            },
+            LinearLayout.LayoutParams(0, -1, 0.55f)
+        )
+        homeControlStrip.addView(
             button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(25)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(28)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
@@ -704,33 +694,35 @@ class MainActivity : Activity() {
                 fileCallback = cb
                 if (cb == null) return false
                 return try {
-                    // Prefer WebView's own chooser intent so the site's accept= filters and
-                    // single/multiple selection mode are respected by Android's document picker.
-                    val pick = try { params?.createIntent() } catch (_: Exception) { null }
-                        ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "*/*"
-                        }
+                    // Use Android's document picker directly rather than a site-created
+                    // chooser intent, which varies across WebView and Android versions.
                     val accepted = params?.acceptTypes.orEmpty()
                         .flatMap { it.split(",") }
-                        .map { it.trim() }
-                        .filter { it.isNotBlank() && (it.contains("/") || it.startsWith(".")) }
-                    if (accepted.size == 1 && accepted[0].contains("/")) pick.type = accepted[0]
-                    else if (accepted.isNotEmpty()) {
-                        pick.type = "*/*"
-                        pick.putExtra(Intent.EXTRA_MIME_TYPES, accepted.filter { it.contains("/") }.toTypedArray())
+                        .map { it.trim().lowercase(java.util.Locale.ROOT) }
+                        .filter { it.isNotBlank() }
+                        .mapNotNull { item ->
+                            when {
+                                item.contains("/") -> item
+                                item.startsWith(".") -> android.webkit.MimeTypeMap.getSingleton()
+                                    .getMimeTypeFromExtension(item.removePrefix("."))
+                                else -> null
+                            }
+                        }.distinct()
+                    val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = if (accepted.size == 1) accepted[0] else "*/*"
+                        if (accepted.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, accepted.toTypedArray())
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                        putExtra(Intent.EXTRA_TITLE, "Select file to upload")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    if (params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
-                        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    }
-                    pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     startActivityForResult(pick, fileRequest)
                     true
                 } catch (e: Exception) {
                     fileCallback?.onReceiveValue(null)
                     fileCallback = null
-                    toast("باز کردن انتخاب‌گر فایل ناموفق بود: ${e.message ?: "خطای Android"}")
-                    false
+                    toast("باز کردن حافظه دستگاه برای انتخاب فایل ناموفق بود: ${e.message ?: "خطای Android"}")
+                    true
                 }
             }
             override fun onPermissionRequest(request: PermissionRequest?) {
@@ -1601,32 +1593,44 @@ class MainActivity : Activity() {
 
     private fun pageFile() {
         val web = current() ?: return
-        // Open the site's attachment menu, then activate its file-upload entry. Retry
-        // briefly because modern pages render the menu asynchronously after the plus tap.
+        // Search for an existing file input first; then open the site's attachment menu.
+        // Stable test IDs and accessible labels cover current and older page layouts.
         val script = """(function(){
-          const visible = e => !!(e && e.getClientRects().length && !e.disabled && getComputedStyle(e).visibility !== 'hidden');
-          const label = e => [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title'),e.getAttribute('data-state')].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+          const visible = e => !!(e && !e.disabled && getComputedStyle(e).visibility !== 'hidden');
+          const label = e => [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title'),e.getAttribute('data-tooltip')].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
           const fire = e => { if(!e)return false; try{e.focus();e.click();return true;}catch(_){return false;} };
+          const findInput = () => Array.from(document.querySelectorAll('input[type="file"]')).find(e => !e.disabled);
+          let input = findInput();
+          if (input) { fire(input); return true; }
           const controls = Array.from(document.querySelectorAll('button,[role="button"]')).filter(visible);
-          const plus = controls.find(e => /composer-plus|attach files|add files|attachment|attach|open.*(menu|attach)|(^|\W)(plus|add)(\W|$)|پیوست|افزودن/.test(label(e)));
-          if (plus) fire(plus);
+          const plus = controls.find(e =>
+            /composer-plus-btn|attach files|add files|attachment|attach|open.*(menu|attach)|(^|\W)(plus|add)(\W|$)|پیوست|افزودن/.test(label(e))
+          );
+          if (!plus) return false;
+          fire(plus);
           let tries = 0;
           const seek = () => {
-            const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(e => !e.disabled);
-            if (inputs.length) { fire(inputs[0]); return; }
+            input = findInput();
+            if (input) { fire(input); return; }
             const entries = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"],button,[role="button"]')).filter(visible);
-            const file = entries.find(e => /^(file|files|upload file|upload files|file upload|add photos and files|photos and files|choose file|فایل|بارگذاری فایل|آپلود فایل)$/.test(label(e)) || /add.*(photo|file)|upload.*(file|computer|device)|attach.*file|browse.*file/.test(label(e)));
+            const file = entries.find(e =>
+              /^(file|files|upload file|upload files|file upload|add photos and files|photos and files|choose file|فایل|بارگذاری فایل|آپلود فایل)$/.test(label(e)) ||
+              /add.*(photo|file)|upload.*(file|computer|device)|attach.*file|browse.*file/.test(label(e))
+            );
             if (file) { fire(file); return; }
             tries++;
-            if (tries < 12) setTimeout(seek, 250);
+            if (tries < 16) setTimeout(seek, 250);
           };
-          setTimeout(seek, 180);
-          return !!plus;
+          setTimeout(seek, 120);
+          return true;
         })()""".trimIndent()
         web.evaluateJavascript(script) { result ->
-            if (result == "false") toast("منوی پیوست سایت پیدا نشد؛ لطفاً یک بار صفحه را تازه‌سازی کنید و دوباره File را بزنید.")
+            if (result == "false") {
+                toast("دکمه پیوست سایت پیدا نشد. صفحه را تازه‌سازی کنید و دوباره File را بزنید.")
+            } else {
+                toast("در حال باز کردن انتخاب فایل سایت…")
+            }
         }
-        toast("در حال باز کردن منوی پیوست سایت…")
     }
 
     private fun isAuthenticationUrl(rawUrl: String): Boolean {
@@ -2203,8 +2207,18 @@ class MainActivity : Activity() {
         homeVisibilityTargets().forEach { target ->
             val lp = target.view.layoutParams ?: return@forEach
             val base = compactBaseHeight(target.key, target.view)
-            lp.height = if (target.key in selected) (base / 2).coerceAtLeast(dp(7)) else base
+            val compact = target.key in selected
+            lp.height = if (compact) (base / 2).coerceAtLeast(dp(7)) else base
             target.view.layoutParams = lp
+            if (target.key.startsWith("news")) {
+                val index = target.key.removePrefix("news").toIntOrNull() ?: -1
+                val ticker = if (index in 0..3) homeNewsRows.getOrNull(index)?.getChildAt(0) as? TextView else null
+                ticker?.let {
+                    val normalSize = prefs.getInt("home_${target.key}_font", 14).coerceIn(8, 24)
+                    it.textSize = if (compact) 8f else normalSize.toFloat()
+                    it.includeFontPadding = !compact
+                }
+            }
         }
         updateNewsPanelHeight()
         homeRootView.requestLayout()
@@ -6013,13 +6027,18 @@ class MainActivity : Activity() {
                     for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
                 } ?: data.data?.let { uris.add(it) }
                 uris.distinct().forEach { uri ->
-                    try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                    try {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } catch (_: Exception) { /* Some providers grant temporary access only. */ }
                 }
                 uris.distinct().toTypedArray()
             } else null
-            fileCallback?.onReceiveValue(selected)
+            val callback = fileCallback
             fileCallback = null
-            if (selected.isNullOrEmpty()) toast("فایلی انتخاب نشد") else {
+            callback?.onReceiveValue(selected)
+            if (selected.isNullOrEmpty()) {
+                if (resultCode != RESULT_CANCELED || data != null) toast("فایلی انتخاب نشد")
+            } else {
                 toast("${selected.size} فایل برای ارسال انتخاب شد")
                 updateProjectReport("${selected.size} فایل برای پیوست به صفحه فعال انتخاب شد")
             }
