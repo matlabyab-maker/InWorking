@@ -398,12 +398,6 @@ class MainActivity : Activity() {
                 )
             }
             if (i == 1) {
-                // Compact Rows remains in the main bottom toolbar.
-                compactRowsButton = button("Compact Rows", 9f, Color.rgb(225,239,220)) {
-                    toggleCompactRows()
-                }
-                bottom.addView(compactRowsButton, LinearLayout.LayoutParams(0, dp(70), 0.82f))
-
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
                 bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(70), 0.82f))
@@ -431,6 +425,14 @@ class MainActivity : Activity() {
             button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
+        homeControlStrip.addView(
+            View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
+            LinearLayout.LayoutParams(dp(1), -1)
+        )
+        compactRowsButton = button("Compact Rows", 10f, Color.rgb(225,239,220)) {
+            showHomeCompactSettings()
+        }
+        homeControlStrip.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 1f))
         homeControlStrip.addView(
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
@@ -564,6 +566,7 @@ class MainActivity : Activity() {
         }
         applyAllHomeSizing()
         applySavedHomeVisibility()
+        applyCompactRows()
         setContentView(root)
         window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { oldFocus, newFocus ->
             if (oldFocus is EditText) lastFocusedEditText = oldFocus
@@ -697,16 +700,38 @@ class MainActivity : Activity() {
             override fun onProgressChanged(v: WebView?, p: Int) { if(isActive(web)) { updatePageLoadingProgress(p) } }
             override fun onReceivedTitle(v: WebView?, title: String?) { tabs.firstOrNull{it.web===web}?.title=title ?: "تب جدید"; if(isActive(web)) updateTitle() }
             override fun onShowFileChooser(v: WebView?, cb: ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
-                fileCallback?.onReceiveValue(null); fileCallback=cb
+                fileCallback?.onReceiveValue(null)
+                fileCallback = cb
+                if (cb == null) return false
                 return try {
-                    val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    // Prefer WebView's own chooser intent so the site's accept= filters and
+                    // single/multiple selection mode are respected by Android's document picker.
+                    val pick = try { params?.createIntent() } catch (_: Exception) { null }
+                        ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                    val accepted = params?.acceptTypes.orEmpty()
+                        .flatMap { it.split(",") }
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() && (it.contains("/") || it.startsWith(".")) }
+                    if (accepted.size == 1 && accepted[0].contains("/")) pick.type = accepted[0]
+                    else if (accepted.isNotEmpty()) {
+                        pick.type = "*/*"
+                        pick.putExtra(Intent.EXTRA_MIME_TYPES, accepted.filter { it.contains("/") }.toTypedArray())
                     }
+                    if (params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     startActivityForResult(pick, fileRequest)
                     true
-                } catch (_: Exception) { fileCallback = null; false }
+                } catch (e: Exception) {
+                    fileCallback?.onReceiveValue(null)
+                    fileCallback = null
+                    toast("باز کردن انتخاب‌گر فایل ناموفق بود: ${e.message ?: "خطای Android"}")
+                    false
+                }
             }
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
@@ -1576,30 +1601,32 @@ class MainActivity : Activity() {
 
     private fun pageFile() {
         val web = current() ?: return
+        // Open the site's attachment menu, then activate its file-upload entry. Retry
+        // briefly because modern pages render the menu asynchronously after the plus tap.
         val script = """(function(){
-          const visible = e => !!(e && e.getClientRects().length && !e.disabled);
-          const buttons = Array.from(document.querySelectorAll('button,[role="button"]')).filter(visible);
-          const plus = buttons.find(e => {
-            const s = [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title')].join(' ').toLowerCase();
-            return /(^|[^a-z])(plus|add|attach|more)([^a-z]|$)|composer-plus|پیوست|افزودن/.test(s);
-          });
-          if (plus) plus.click();
-          setTimeout(() => {
-            const entries = Array.from(document.querySelectorAll('[role="menuitem"],button,[role="option"],[role="button"]')).filter(visible);
-            const file = entries.find(e => {
-              const s = [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title')].join(' ').trim().toLowerCase();
-              return /^(file|upload file|فایل|بارگذاری فایل|آپلود فایل)$/.test(s);
-            });
-            if (file) file.click();
-            else {
-              const input = Array.from(document.querySelectorAll('input[type="file"]')).find(e => !e.disabled);
-              if (input) input.click();
-            }
-          }, 350);
-          return 'opened';
+          const visible = e => !!(e && e.getClientRects().length && !e.disabled && getComputedStyle(e).visibility !== 'hidden');
+          const label = e => [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title'),e.getAttribute('data-state')].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+          const fire = e => { if(!e)return false; try{e.focus();e.click();return true;}catch(_){return false;} };
+          const controls = Array.from(document.querySelectorAll('button,[role="button"]')).filter(visible);
+          const plus = controls.find(e => /composer-plus|attach files|add files|attachment|attach|open.*(menu|attach)|(^|\W)(plus|add)(\W|$)|پیوست|افزودن/.test(label(e)));
+          if (plus) fire(plus);
+          let tries = 0;
+          const seek = () => {
+            const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(e => !e.disabled);
+            if (inputs.length) { fire(inputs[0]); return; }
+            const entries = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"],button,[role="button"]')).filter(visible);
+            const file = entries.find(e => /^(file|files|upload file|upload files|file upload|add photos and files|photos and files|choose file|فایل|بارگذاری فایل|آپلود فایل)$/.test(label(e)) || /add.*(photo|file)|upload.*(file|computer|device)|attach.*file|browse.*file/.test(label(e)));
+            if (file) { fire(file); return; }
+            tries++;
+            if (tries < 12) setTimeout(seek, 250);
+          };
+          setTimeout(seek, 180);
+          return !!plus;
         })()""".trimIndent()
-        web.evaluateJavascript(script, null)
-        toast("از منوی پیوست، گزینه File را انتخاب کنید؛ انتخاب چند فایل با فرمت‌های مختلف پشتیبانی می‌شود.")
+        web.evaluateJavascript(script) { result ->
+            if (result == "false") toast("منوی پیوست سایت پیدا نشد؛ لطفاً یک بار صفحه را تازه‌سازی کنید و دوباره File را بزنید.")
+        }
+        toast("در حال باز کردن منوی پیوست سایت…")
     }
 
     private fun isAuthenticationUrl(rawUrl: String): Boolean {
@@ -2158,42 +2185,59 @@ class MainActivity : Activity() {
     }
     private fun fullscreen(){ val f=WindowManager.LayoutParams.FLAG_FULLSCREEN;if(window.attributes.flags and f!=0){window.clearFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE}else{window.addFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY} }
 
-    // Compact every visible browser toolbar/ticker row to half height; a second tap restores exact heights.
-    private fun toggleCompactRows() {
-        if (!::homeRootView.isInitialized) return
-        if (!compactRowsEnabled) {
-            compactRowOriginalHeights.clear()
-            fun shrink(view: View) {
-                // Keep the complete bottom news panel at its normal height. Its ticker
-                // rows are only 17dp tall; halving the frame and its children clips
-                // the text below the row bounds on compact mode.
-                if (view === host || view === homeControlStrip ||
-                    (::homeNewsFrame.isInitialized && view === homeNewsFrame)) return
-                // The dedicated 25dp Text Size / Full Screen strip is fixed.
-                val lp = view.layoutParams
-                if (lp != null && lp.height > 0) {
-                    compactRowOriginalHeights[view] = lp.height
-                    lp.height = (lp.height / 2).coerceAtLeast(dp(1))
-                    view.layoutParams = lp
-                }
-                if (view is android.view.ViewGroup) {
-                    for (i in 0 until view.childCount) shrink(view.getChildAt(i))
-                }
-            }
-            shrink(homeRootView)
-            compactRowsEnabled = true
-            compactRowsButton.text = "Normal Rows"
-        } else {
-            compactRowOriginalHeights.forEach { (view, originalHeight) ->
-                val lp = view.layoutParams
-                if (lp != null) { lp.height = originalHeight; view.layoutParams = lp }
-            }
-            compactRowOriginalHeights.clear()
-            compactRowsEnabled = false
-            compactRowsButton.text = "Compact Rows"
+    // Compact Row is a selectable row list, parallel to Hide. The Send toolbar and
+    // the fixed Text Size / Compact Rows / Full Screen strip are deliberately excluded.
+    private fun compactRowKeys(): Set<String> = prefs.getStringSet("home_compact_rows", emptySet())?.toSet() ?: emptySet()
+
+    private fun compactBaseHeight(key: String, view: View): Int {
+        val defaults = mapOf(
+            "top" to 50, "report" to 20, "tabs" to 45, "progress" to 8,
+            "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17
+        )
+        val fallback = defaults[key] ?: ((view.layoutParams?.height ?: dp(40)) / resources.displayMetrics.density).toInt()
+        return dp(prefs.getInt("home_${key}_height", fallback).coerceAtLeast(1))
+    }
+
+    private fun applyCompactRows() {
+        val selected = compactRowKeys()
+        homeVisibilityTargets().forEach { target ->
+            val lp = target.view.layoutParams ?: return@forEach
+            val base = compactBaseHeight(target.key, target.view)
+            lp.height = if (target.key in selected) (base / 2).coerceAtLeast(dp(7)) else base
+            target.view.layoutParams = lp
         }
+        updateNewsPanelHeight()
         homeRootView.requestLayout()
     }
+
+    private fun showHomeCompactSettings() {
+        val targets = homeVisibilityTargets()
+        val labels = targets.map { it.title }.toTypedArray()
+        val selected = compactRowKeys().toMutableSet()
+        val checked = BooleanArray(targets.size) { targets[it].key in selected }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Compact Row | انتخاب ردیف‌های فشرده")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val key = targets[which].key
+                if (isChecked) selected.add(key) else selected.remove(key)
+                prefs.edit().putStringSet("home_compact_rows", selected.toSet()).apply()
+                applyCompactRows()
+            }
+            .setPositiveButton("بستن", null)
+            .setNeutralButton("عادی‌سازی همه", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                selected.clear()
+                prefs.edit().putStringSet("home_compact_rows", emptySet()).apply()
+                applyCompactRows()
+                dialog.dismiss()
+                toast("ارتفاع همه ردیف‌ها به حالت عادی برگشت")
+            }
+        }
+        dialog.show()
+    }
+
     private fun recordHistory(url: String) {
         if (url.isBlank() || url == "about:blank") return
         val list = readRecords("history")
@@ -5119,11 +5163,15 @@ class MainActivity : Activity() {
             val afterVisible = homeNewsRows[index + 1].visibility == View.VISIBLE
             separator.visibility = if (beforeVisible && afterVisible) View.VISIBLE else View.GONE
         }
-        val visibleRows = homeNewsRows.count { it.visibility == View.VISIBLE }
+        val visibleRows = homeNewsRows.filter { it.visibility == View.VISIBLE }
         val visibleSeparators = homeNewsSeparators.count { it.visibility == View.VISIBLE }
-        val heightDp = if (visibleRows == 0) 0 else visibleRows * 17 + visibleSeparators + 2
+        val rowsHeight = visibleRows.sumOf { row ->
+            val px = row.layoutParams?.height ?: dp(17)
+            if (px > 0) px else dp(17)
+        }
+        val heightPx = if (visibleRows.isEmpty()) 0 else rowsHeight + dp(visibleSeparators) + dp(2)
         homeNewsFrame.layoutParams?.let { lp ->
-            lp.height = dp(heightDp)
+            lp.height = heightPx
             homeNewsFrame.layoutParams = lp
         }
     }
@@ -5207,10 +5255,7 @@ class MainActivity : Activity() {
             if (target.key == "report" && ::buildStatusBadge.isInitialized) buildStatusBadge.textSize = 11f
             applyRowDistribution(target)
         }
-        if (::homeNewsFrame.isInitialized) {
-            val total = (0..3).sumOf { index -> prefs.getInt("home_news${index}_height", 17) } + 5
-            homeNewsFrame.layoutParams?.let { lp -> lp.height = dp(total); homeNewsFrame.layoutParams = lp }
-        }
+        if (::homeNewsFrame.isInitialized) updateNewsPanelHeight()
     }
 
     private fun applyTextSizeRecursively(view: View, size: Float) {
