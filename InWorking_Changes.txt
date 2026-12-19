@@ -150,3 +150,10 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - Extended authentication URL exclusions for Google consent and related account hosts so those navigations are not routed to the download dialog.
 - Preserved the existing Google sign-in/WebView flow, download manager, Cloudflare Worker code, and existing news source lists.
 - Build status: source/static checks completed; Gradle build not run in this environment because Gradle/Android SDK tooling is unavailable.
+
+
+[2026-12-20] v5.55 — Google redirect / false download interception fix
+- Removed main-frame HTTP/HTTPS navigation interception from shouldOverrideUrlLoading.
+- Ordinary page loads and OAuth redirects now remain in WebView; real attachment downloads continue through setDownloadListener.
+- Preserved existing non-HTTP URI handling and existing blob/data download path.
+- Google authentication and account/session implementation were not rewritten.

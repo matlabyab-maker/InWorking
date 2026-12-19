@@ -838,19 +838,19 @@ class MainActivity : Activity() {
                 return super.shouldInterceptRequest(v, request)
             }
             override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?): Boolean {
-                val uri=r?.url ?: return false
-                if (uri.scheme == "http" || uri.scheme == "https") {
-                    // Never treat sign-in form submissions or account/OAuth navigation as downloads.
-                    // In particular, Google password and verification steps must remain inside WebView.
-                    if (isAuthenticationUrl(uri.toString())) return false
-                    if (r.method.equals("POST", ignoreCase = true)) return false
-                    if (r.isForMainFrame) {
-                        // Keep the requested download-dialog behavior for ordinary tapped links.
-                        showDownloadDialog(uri.toString(), web.settings.userAgentString, null, null, web)
-                        return true
-                    }
+                val uri = r?.url ?: return false
+
+                // HTTP/HTTPS navigation must remain under WebView control.
+                // Do not guess that a main-frame GET/redirect is a file download:
+                // OAuth callbacks and ordinary page navigation are also main-frame GET requests.
+                // Real downloads are handled by setDownloadListener when WebView identifies
+                // an attachment response, while blob/data downloads keep their existing path.
+                if (uri.scheme.equals("http", ignoreCase = true) ||
+                    uri.scheme.equals("https", ignoreCase = true)) {
                     return false
                 }
+
+                // Keep the existing explicit handling for non-web schemes (tel/mailto/intent/etc.).
                 return handleExternalUri(uri)
             }
         }
