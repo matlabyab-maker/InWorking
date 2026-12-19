@@ -118,3 +118,12 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - Added listeners for minute ticks, manual time changes, date changes, and time-zone changes.
 - Re-checks on app resume and recalculates the next local-hour boundary to avoid stale timers.
 - A per-local-hour guard prevents duplicate light shows from overlapping clock callbacks.
+
+
+[2026-12-20] Link download dialog and split Persian media/economy tickers
+- Main-frame HTTP(S) link taps now open the InWorking download dialog, including URLs without file extensions; authentication URLs remain exempt and normal download events still use the existing download flow.
+- The former learning/economy strip is now a two-row vertical group: a Persian broadcaster headline ticker (Afghanistan International, Iran International, BBC Persian, and VOA Persian) above the original learning/economy ticker.
+- Broadcaster headlines are retrieved independently through Google News RSS site searches and displayed with the broadcaster name; existing economic/news ticker content and controls are retained in the lower row.
+- The two-row group remains one Hide/Compact sizing target and defaults to 54dp total height.
+- Hourly/regular news ticker stop control now also pauses/resumes the broadcaster ticker.
+- App version advanced to 5.53 (versionCode 74).

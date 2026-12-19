@@ -169,6 +169,7 @@ class MainActivity : Activity() {
     private lateinit var newsPreviousButton: Button
     private var activeNewsRowIndex = 0
     private lateinit var learningTickerText: TextView
+    private lateinit var mediaTickerText: TextView
     private lateinit var learningPlayButton: Button
     private var newsRunning = true
     private var learningRunning = true
@@ -500,8 +501,39 @@ class MainActivity : Activity() {
         learningBar.addView(searchLearning, LinearLayout.LayoutParams(dp(58), -1))
         learningBar.addView(learningPlayButton, LinearLayout.LayoutParams(dp(48), -1))
         learningBar.addView(nextLearning, LinearLayout.LayoutParams(dp(48), -1))
-        homeLearningBar = learningBar
-        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
+        // Dedicated Persian-language broadcaster headline ticker above the existing learning/economy row.
+        val mediaBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.rgb(235, 239, 247))
+            setPadding(dp(2), dp(1), dp(2), dp(1))
+        }
+        mediaBar.addView(TextView(this).apply {
+            text = "شبکه‌ها"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(30, 55, 90))
+            setBackgroundColor(Color.rgb(216, 226, 242))
+        }, LinearLayout.LayoutParams(dp(58), -1))
+        mediaTickerText = TextView(this).apply {
+            text = "افغانستان اینترنشنال • ایران اینترنشنال • بی‌بی‌سی فارسی • صدای آمریکا"
+            textSize = 11f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(Color.rgb(32, 55, 90))
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+            marqueeRepeatLimit = -1
+            isSelected = true
+            setPadding(dp(4), 0, dp(4), 0)
+        }
+        mediaBar.addView(mediaTickerText, LinearLayout.LayoutParams(0, -1, 1f))
+        val learningAndMediaRows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(mediaBar, LinearLayout.LayoutParams(-1, dp(27)))
+            addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
+        }
+        homeLearningBar = learningAndMediaRows
+        root.addView(learningAndMediaRows, LinearLayout.LayoutParams(-1, dp(54)))
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -559,6 +591,10 @@ class MainActivity : Activity() {
         newsPanel.setPadding(dp(1), 0, dp(68), 0)
         root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(61)))
         homeRootView = root
+        if (!prefs.getBoolean("home_learning_media_split_v1", false)) {
+            prefs.edit().putInt("home_learning_height", 54)
+                .putBoolean("home_learning_media_split_v1", true).apply()
+        }
         // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
         if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
             prefs.edit()
@@ -791,10 +827,9 @@ class MainActivity : Activity() {
                     // لمس هر پیوند به‌تنهایی نشانه دانلود نیست؛ فقط پسوندهای شناخته‌شده
                     // یا رویداد واقعی DownloadListener باید پنجره دانلود را باز کنند.
                     if (isAuthenticationUrl(uri.toString())) return false
-                    val path = (uri.lastPathSegment ?: "").lowercase(java.util.Locale.ROOT)
-                    val extension = path.substringAfterLast('.', "")
-                    val downloadExtensions = setOf("zip", "rar", "7z", "apk", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "js", "mjs", "cjs", "mhtml", "mht", "html", "htm", "css", "json", "xml", "mp3", "wav", "m4a", "mp4", "mkv", "avi", "jpg", "jpeg", "png", "gif", "webp", "svg", "epub")
-                    if (extension in downloadExtensions && r.isForMainFrame) {
+                    if (r.isForMainFrame) {
+                        // The requested link-tap workflow: open the app's download dialog
+                        // for a tapped HTTP(S) link, including links without a file extension.
                         showDownloadDialog(uri.toString(), web.settings.userAgentString, null, null, web)
                         return true
                     }
@@ -1288,6 +1323,7 @@ class MainActivity : Activity() {
     private fun toggleNewsTicker() {
         newsRunning = !newsRunning
         listOf(newsTopText, newsMiddleText, newsBottomText, newsEastAsiaText).forEach { it.isSelected = newsRunning }
+        if (::mediaTickerText.isInitialized) mediaTickerText.isSelected = newsRunning
         newsPlayButton.text = if (newsRunning) "توقف" else "پخش"
         toast(if (newsRunning) "نمایش نوارهای خبری اجرا شد" else "نمایش نوارهای خبری متوقف شد")
     }
@@ -1420,7 +1456,7 @@ class MainActivity : Activity() {
                 val query = input.text.toString().trim()
                 latestTickerSearchText = query
                 if (query.isBlank()) { toast("عبارت جست‌وجو را وارد کنید"); return@setPositiveButton }
-                val all = listOf(newsTopText.text, newsMiddleText.text, newsBottomText.text, newsEastAsiaText.text, learningTickerText.text)
+                val all = listOf(newsTopText.text, newsMiddleText.text, newsBottomText.text, newsEastAsiaText.text, mediaTickerText.text, learningTickerText.text)
                     .joinToString(" • ")
                 val pos = all.indexOf(query, ignoreCase = true)
                 if (pos >= 0) {
@@ -1475,6 +1511,17 @@ class MainActivity : Activity() {
                 "https://news.google.com/rss/search?q=%DA%98%D8%A7%D9%BE%D9%86+OR+%DA%A9%D8%B1%D9%87+%D8%AC%D9%86%D9%88%D8%A8%DB%8C+OR+%DA%A9%D8%B1%D9%87+%D8%B4%D9%85%D8%A7%D9%84%DB%8C&hl=fa&gl=IR&ceid=IR:fa",
                 "https://news.google.com/rss/search?q=%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85+OR+%D8%AA%D8%A7%DB%8C%D9%84%D9%86%D8%AF+OR+%D9%85%D8%A7%D9%84%D8%B2%DB%8C+OR+%D8%A7%D9%86%D8%AF%D9%88%D9%86%D8%B2%DB%8C&hl=fa&gl=IR&ceid=IR:fa"
             )
+            val broadcasterFeeds = listOf(
+                "افغانستان اینترنشنال" to "https://news.google.com/rss/search?q=site%3Aafintl.com+OR+site%3Aafintl.com%2Ffa&hl=fa&gl=IR&ceid=IR:fa",
+                "ایران اینترنشنال" to "https://news.google.com/rss/search?q=site%3Airanintl.com&hl=fa&gl=IR&ceid=IR:fa",
+                "بی‌بی‌سی فارسی" to "https://news.google.com/rss/search?q=site%3Abbc.com%2Fpersian+OR+site%3Abbc.co.uk%2Fpersian&hl=fa&gl=IR&ceid=IR:fa",
+                "صدای آمریکا" to "https://news.google.com/rss/search?q=site%3Avoanews.com%2Fpersian&hl=fa&gl=IR&ceid=IR:fa"
+            )
+            val broadcasterHeadlines = mutableListOf<String>()
+            broadcasterFeeds.forEach { (station, feed) ->
+                try { readRssTitles(feed).take(5).forEach { title -> broadcasterHeadlines.add("$station: $title") } }
+                catch (_: Exception) {}
+            }
             val headlines = mutableListOf<String>()
             feeds.forEach { feed -> try { headlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
             val eastAsiaHeadlines = mutableListOf<String>()
@@ -1509,6 +1556,9 @@ class MainActivity : Activity() {
                     newsMiddleText.text = middleLine
                     newsBottomText.text = bottomLine
                     newsEastAsiaText.text = eastAsia.joinToString("     •     ").ifBlank { "اخبار چین، ژاپن و سایر کشورهای شرق آسیا در حال دریافت است" }
+                    mediaTickerText.text = broadcasterHeadlines.distinct().joinToString("     •     ")
+                        .ifBlank { "افغانستان اینترنشنال • ایران اینترنشنال • بی‌بی‌سی فارسی • صدای آمریکا — دریافت تیترها در انتظار اتصال" }
+                    mediaTickerText.isSelected = newsRunning
                     listOf(newsTopText, newsMiddleText, newsBottomText, newsEastAsiaText).forEach { it.isSelected = newsRunning }
                     seedLearningItems()
                     if (learningItems.isNotEmpty() && learningIndex == 0) learningTickerText.text = learningItems[0]
@@ -5593,7 +5643,7 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
-        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
+        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "دو ردیف شبکه‌ها و آموزش/اقتصاد", homeLearningBar, 54, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 14, 13))
             targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 14, 13))
