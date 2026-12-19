@@ -61,6 +61,7 @@ import javax.crypto.spec.GCMParameterSpec
 class MainActivity : Activity() {
     private data class Tab(val web: WebView, var title: String = "تب جدید")
     private val tabs = mutableListOf<Tab>()
+    private val newsTranslationCache = java.util.concurrent.ConcurrentHashMap<String, String>()
     private var active = 0
     private lateinit var address: EditText
     private lateinit var host: FrameLayout
@@ -533,8 +534,8 @@ class MainActivity : Activity() {
         // container height clipped the second row on upgraded installations.
         homeMediaBar = mediaBar
         homeLearningBar = learningBar
-        root.addView(mediaBar, LinearLayout.LayoutParams(-1, dp(27)))
-        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
+        root.addView(mediaBar, LinearLayout.LayoutParams(-1, dp(14)))
+        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(14)))
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -594,8 +595,8 @@ class MainActivity : Activity() {
         homeRootView = root
         if (!prefs.getBoolean("home_media_learning_independent_rows_v2", false)) {
             prefs.edit()
-                .putInt("home_media_height", 27)
-                .putInt("home_learning_height", 27)
+                .putInt("home_media_height", 14)
+                .putInt("home_learning_height", 14)
                 .putBoolean("home_media_learning_independent_rows_v2", true)
                 .apply()
         }
@@ -609,7 +610,7 @@ class MainActivity : Activity() {
         // v5.23 sizing migration: enforce the newly requested default heights once,
         // including devices that already stored older 20dp/30dp values.
         if (!prefs.getBoolean("home_compact_tickers_v523_applied", false)) {
-            val sizing = prefs.edit().putInt("home_learning_height", 27)
+            val sizing = prefs.edit().putInt("home_learning_height", 14).putInt("home_media_height", 14)
             for (index in 0..3) sizing.putInt("home_news${index}_height", 17)
             sizing.putBoolean("home_compact_tickers_v523_applied", true).apply()
         }
@@ -636,6 +637,15 @@ class MainActivity : Activity() {
             prefs.edit()
                 .putInt("home_bottom_height", 60)
                 .putBoolean("home_bottom_row_60dp_v552_applied", true)
+                .apply()
+        }
+        // v5.54: both independent headline tickers are fixed to the requested 14dp,
+        // including devices that previously persisted the old 27dp height.
+        if (!prefs.getBoolean("home_two_news_tickers_14dp_v554_applied", false)) {
+            prefs.edit()
+                .putInt("home_media_height", 14)
+                .putInt("home_learning_height", 14)
+                .putBoolean("home_two_news_tickers_14dp_v554_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_layout_compact_20261219_applied", false)) {
@@ -1531,9 +1541,23 @@ class MainActivity : Activity() {
             feeds.forEach { feed -> try { headlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
             val eastAsiaHeadlines = mutableListOf<String>()
             eastAsiaFeeds.forEach { feed -> try { eastAsiaHeadlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
-            val distinct = headlines.distinct().take(100)
+            // RSS feeds may return English or other languages even when the Google News
+            // locale is Persian. Translate in parallel on this background executor; keep
+            // already-Persian text and the broadcaster/source labels unchanged.
+            val translatedHeadlines = translateNewsHeadlines(headlines.distinct().take(100))
+            val translatedEastAsiaHeadlines = translateNewsHeadlines(eastAsiaHeadlines.distinct().take(100))
+            val broadcasterEntries = broadcasterHeadlines.distinct().map { line ->
+                val separator = line.indexOf(": ")
+                if (separator > 0) line.substring(0, separator + 2) to line.substring(separator + 2)
+                else "" to line
+            }
+            val translatedBroadcasterTitles = translateNewsHeadlines(broadcasterEntries.map { it.second })
+            val translatedBroadcasterHeadlines = broadcasterEntries.mapIndexed { index, entry ->
+                entry.first + translatedBroadcasterTitles[index]
+            }
+            val distinct = translatedHeadlines
             val eastAsiaTerms = listOf("چین", "ژاپن", "کره", "تایوان", "هنگ کنگ", "مغولستان", "ویتنام", "تایلند", "سنگاپور", "اندونزی", "فیلیپین", "مالزی", "میانمار", "کامبوج", "لائوس", "China", "Japan", "Korea", "Taiwan", "Hong Kong", "Mongolia", "Vietnam", "Thailand", "Singapore", "Indonesia", "Philippines", "Malaysia", "Myanmar", "Cambodia", "Laos")
-            val eastAsia = (eastAsiaHeadlines + distinct.filter { title -> eastAsiaTerms.any { title.contains(it, true) } }).distinct().take(18)
+            val eastAsia = (translatedEastAsiaHeadlines + distinct.filter { title -> eastAsiaTerms.any { title.contains(it, true) } }).distinct().take(18)
             val justiceTerms = listOf("سهام عدالت", "سود سهام", "جاماندگان سهام", "واریز سود")
             val justice = distinct.filter { title -> justiceTerms.any { title.contains(it, true) } }.take(3)
             val worldTerms = listOf("چین", "ژاپن", "ویتنام", "هانوی", "فرانسه", "پاریس", "توکیو", "پکن", "اروپا", "آمریکا", "کانادا", "جهان", "بین الملل", "بین‌الملل")
@@ -1561,7 +1585,7 @@ class MainActivity : Activity() {
                     newsMiddleText.text = middleLine
                     newsBottomText.text = bottomLine
                     newsEastAsiaText.text = eastAsia.joinToString("     •     ").ifBlank { "اخبار چین، ژاپن و سایر کشورهای شرق آسیا در حال دریافت است" }
-                    mediaTickerText.text = broadcasterHeadlines.distinct().joinToString("     •     ")
+                    mediaTickerText.text = translatedBroadcasterHeadlines.joinToString("     •     ")
                         .ifBlank { "افغانستان اینترنشنال • ایران اینترنشنال • بی‌بی‌سی فارسی • صدای آمریکا — دریافت تیترها در انتظار اتصال" }
                     mediaTickerText.isSelected = newsRunning
                     listOf(newsTopText, newsMiddleText, newsBottomText, newsEastAsiaText).forEach { it.isSelected = newsRunning }
@@ -1572,6 +1596,45 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun translateNewsHeadlines(titles: List<String>): List<String> {
+        val unique = titles.distinct()
+        val pool = Executors.newFixedThreadPool(8)
+        return try {
+            val futures = unique.map { title ->
+                pool.submit<String> {
+                    if (title.any { it in '\u0600'..'\u06FF' }) title
+                    else newsTranslationCache[title] ?: run {
+                        try {
+                            val endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=fa&dt=t&q=" +
+                                java.net.URLEncoder.encode(title, "UTF-8")
+                            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                                connectTimeout = 3500
+                                readTimeout = 4500
+                                setRequestProperty("User-Agent", "Mozilla/5.0 InWorking Android Browser")
+                            }
+                            val translated = try {
+                                val json = org.json.JSONArray(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                                val segments = json.optJSONArray(0) ?: org.json.JSONArray()
+                                buildString {
+                                    for (i in 0 until segments.length()) {
+                                        val segment = segments.optJSONArray(i)
+                                        if (segment != null) append(segment.optString(0))
+                                    }
+                                }.trim().ifBlank { title }
+                            } finally { connection.disconnect() }
+                            newsTranslationCache[title] = translated
+                            translated
+                        } catch (_: Exception) { title }
+                    }
+                }
+            }
+            futures.mapIndexed { index, future ->
+                try { future.get(7, java.util.concurrent.TimeUnit.SECONDS) }
+                catch (_: Exception) { unique[index] }
+            }
+        } finally { pool.shutdownNow() }
     }
 
     private fun fetchText(urlText: String): String {
@@ -1857,7 +1920,10 @@ class MainActivity : Activity() {
             hostName == "signin.google.com" ||
             hostName == "oauth2.googleapis.com" ||
             hostName == "securetoken.googleapis.com" ||
-            hostName == "identitytoolkit.googleapis.com"
+            hostName == "identitytoolkit.googleapis.com" ||
+            hostName == "consent.google.com" ||
+            hostName == "accounts.youtube.com" ||
+            hostName == "oauth.googleusercontent.com"
         if (dedicatedGoogleAuthHost) return true
 
         val googleAuthPath = path.contains("/signin") || path.contains("/sign-in") ||
@@ -5670,8 +5736,8 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
-        if (::homeMediaBar.isInitialized) targets.add(HomeSizingTarget("media", "ردیف زیرنویس شبکه‌های خبری", homeMediaBar, 27, 11))
-        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "ردیف اخبار قبلی آموزش و اقتصاد", homeLearningBar, 27, 11))
+        if (::homeMediaBar.isInitialized) targets.add(HomeSizingTarget("media", "ردیف زیرنویس شبکه‌های خبری", homeMediaBar, 14, 11))
+        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "ردیف اخبار قبلی آموزش و اقتصاد", homeLearningBar, 14, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 14, 13))
             targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 14, 13))

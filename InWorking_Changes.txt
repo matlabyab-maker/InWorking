@@ -142,3 +142,11 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - Added independent Hide, sizing, and Compact controls for each row.
 - Added a one-time preference migration to restore both rows to 27dp on upgraded installations.
 - Both rows are hidden while the keyboard is open and restored when it closes.
+
+[2026-12-20] InWorking v5.54 continuation update
+- Set the broadcaster subtitles ticker and the learning/economic ticker to independent 14dp rows.
+- Updated sizing defaults and added a one-time preference migration so older saved 27dp values are replaced on existing installs.
+- Added background, parallel auto-translation for non-Persian RSS headlines into Persian using Google's free public translation endpoint; already-Persian headlines and broadcaster labels remain unchanged. Translation failures safely retain the original headline and do not block the UI thread.
+- Extended authentication URL exclusions for Google consent and related account hosts so those navigations are not routed to the download dialog.
+- Preserved the existing Google sign-in/WebView flow, download manager, Cloudflare Worker code, and existing news source lists.
+- Build status: source/static checks completed; Gradle build not run in this environment because Gradle/Android SDK tooling is unavailable.
