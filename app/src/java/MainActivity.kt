@@ -78,9 +78,17 @@ class MainActivity : Activity() {
     private lateinit var tabsButton: Button
     private var lastFocusedEditText: EditText? = null
     private val hourlyLightShowHandler = Handler(Looper.getMainLooper())
+    private var lastHourlyLightShowKey: String? = null
+    private val hourlyClockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            // Re-check against the device's current local clock after clock/time-zone changes.
+            checkLocalHourlyLightShow()
+            scheduleNextHourlyLightShow()
+        }
+    }
     private val hourlyLightShowTask = object : Runnable {
         override fun run() {
-            runHourlyButtonLightShow()
+            checkLocalHourlyLightShow()
             scheduleNextHourlyLightShow()
         }
     }
@@ -318,8 +326,10 @@ class MainActivity : Activity() {
         }
         projectReportRow.addView(buildStatusBadge, LinearLayout.LayoutParams(dp(76), -1))
         homeProjectReportRow = projectReportRow
-        // The permanent report strip is removed; reports appear temporarily as overlays.
+        // A temporary report row occupies its own layout space, so it never overlays other controls.
         projectReportRow.visibility = View.GONE
+        projectReportRow.alpha = 0.55f
+        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(20)))
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
@@ -669,6 +679,7 @@ class MainActivity : Activity() {
             if (newFocus is EditText) lastFocusedEditText = newFocus
         }
         scheduleNextHourlyLightShow()
+        registerHourlyClockReceiver()
         resetInternetMeterWindow()
         internetMeterHandler.post(internetMeterTask)
         registerSmsConsentReceiver()
@@ -2649,7 +2660,7 @@ class MainActivity : Activity() {
                     .forEach { projectReportHistory.addLast(it) }
                 projectReportHistoryLoaded = true
             }
-            // Preserve the chronological activity history while showing the latest event immediately.
+            // Preserve chronological activity history and show the latest event immediately.
             if (projectReportHistory.lastOrNull() != cleanMessage) {
                 projectReportHistory.addLast(cleanMessage)
                 while (projectReportHistory.size > 80) projectReportHistory.removeFirst()
@@ -2659,38 +2670,14 @@ class MainActivity : Activity() {
             projectReportText.text = "گزارش: $cleanMessage"
             projectReportText.isSelected = true
 
-            val content = findViewById<FrameLayout>(android.R.id.content) ?: return@runOnUiThread
-            val report = transientReportView ?: TextView(this).also { view ->
-                view.textSize = 12f
-                view.includeFontPadding = true
-                view.gravity = Gravity.CENTER_VERTICAL
-                view.setTextColor(Color.WHITE)
-                view.setPadding(dp(12), dp(8), dp(12), dp(8))
-                view.setBackgroundColor(Color.rgb(42, 55, 68))
-                view.elevation = dp(8).toFloat()
-                view.isClickable = true
-                view.setOnClickListener { showProjectReportHistory() }
-                view.contentDescription = "گزارش موقت؛ برای مشاهده تاریخچه لمس کنید"
-                transientReportView = view
-                content.addView(
-                    view,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.TOP
-                    ).apply {
-                        leftMargin = dp(6)
-                        rightMargin = dp(6)
-                        topMargin = dp(33)
-                    }
-                )
-            }
-            report.text = cleanMessage
-            report.visibility = View.VISIBLE
+            // The report uses a dedicated layout row (not an overlay), is translucent,
+            // and disappears after three seconds without covering neighboring rows.
+            homeProjectReportRow.alpha = 0.55f
+            homeProjectReportRow.visibility = View.VISIBLE
             transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
-            val hideTask = Runnable { report.visibility = View.GONE }
+            val hideTask = Runnable { homeProjectReportRow.visibility = View.GONE }
             transientReportHideTask = hideTask
-            projectReportHandler.postDelayed(hideTask, 10_000L)
+            projectReportHandler.postDelayed(hideTask, 3_000L)
         }
     }
 
@@ -6491,6 +6478,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         appInBackground = false
+        checkLocalHourlyLightShow()
+        scheduleNextHourlyLightShow()
         refreshGitHubBuildStatus()
         tabs.forEachIndexed { index, tab ->
             if (index == active) tab.web.onResume()
@@ -6505,6 +6494,7 @@ class MainActivity : Activity() {
         newsHandler.removeCallbacksAndMessages(null)
         githubHandler.removeCallbacksAndMessages(null)
         hourlyLightShowHandler.removeCallbacksAndMessages(null)
+        try { unregisterReceiver(hourlyClockReceiver) } catch (_: Exception) {}
         sctRunning = false
         sctSessionId++
         sctHandler.removeCallbacksAndMessages(null)
@@ -6516,7 +6506,42 @@ class MainActivity : Activity() {
         downloadExecutor.shutdown()
         super.onDestroy()
     }
+    private fun registerHourlyClockReceiver() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(hourlyClockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(hourlyClockReceiver, filter)
+            }
+        } catch (_: Exception) {
+            // The aligned Handler below remains as a fallback.
+        }
+    }
+
+    private fun checkLocalHourlyLightShow() {
+        val localNow = java.util.Calendar.getInstance()
+        if (localNow.get(java.util.Calendar.MINUTE) != 0) return
+        val key = "%04d-%03d-%02d".format(
+            java.util.Locale.US,
+            localNow.get(java.util.Calendar.YEAR),
+            localNow.get(java.util.Calendar.DAY_OF_YEAR),
+            localNow.get(java.util.Calendar.HOUR_OF_DAY)
+        )
+        if (lastHourlyLightShowKey == key) return
+        lastHourlyLightShowKey = key
+        runHourlyButtonLightShow()
+    }
+
     private fun scheduleNextHourlyLightShow() {
+        // Calendar uses the device's current default time zone; recalculate after every run
+        // and whenever Android reports a clock or time-zone change.
         val nextHour = java.util.Calendar.getInstance().apply {
             set(java.util.Calendar.MINUTE, 0)
             set(java.util.Calendar.SECOND, 0)

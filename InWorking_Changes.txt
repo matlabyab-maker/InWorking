@@ -106,3 +106,15 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - If the site creates the file input only after opening its attachment popover, only a genuine HTML button is used to open that popover; anchors and menu links are never clicked.
 - If no file input is found, the action reports failure instead of navigating to a link.
 - Build and live site picker test not run in this environment.
+
+
+[2026-12-19] Top project report row
+- Project reports now appear in a dedicated 20dp layout row directly below the top toolbar.\n- The row is translucent (55% alpha) and automatically hides after 3 seconds.
+- It no longer uses a floating overlay, so it does not cover other rows or controls.
+
+
+[2026-12-19] Hourly button light show clock synchronization
+- Hourly light show now checks the Android device local clock at the top of each hour.
+- Added listeners for minute ticks, manual time changes, date changes, and time-zone changes.
+- Re-checks on app resume and recalculates the next local-hour boundary to avoid stale timers.
+- A per-local-hour guard prevents duplicate light shows from overlapping clock callbacks.
