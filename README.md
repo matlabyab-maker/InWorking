@@ -63,3 +63,18 @@ The main Activity uses Android `adjustResize` so the WebView viewport can shrink
 ## Version 5.47 - Send toolbar remains visible with keyboard
 
 Some Android fullscreen windows do not consistently apply `adjustResize`. InWorking now calculates the visible viewport above the IME and explicitly reduces the WebView host height, reserving space for all visible fixed rows. This keeps the bottom toolbar, including Send, immediately above the keyboard. The host returns to its normal weighted height when the keyboard closes.
+
+
+## Version 5.48 - Files versus Photos
+
+The bottom Files button now prioritizes the website attachment menu's explicit File/Files option. It filters out image-only and camera-capture file inputs so the Files action does not open the Photos flow. If no document/file option is found, the app reports that rather than intentionally selecting an image input. The separate Photos behavior is unchanged.
+
+
+## Version 5.49 - Send row height
+
+The Send toolbar container is now 64dp high, matching its 64dp buttons exactly. Its sizing default and vertical separators were aligned to 64dp. A one-time settings migration corrects a previously stored 70dp container height on existing installations.
+
+
+## Version 5.50 - Compact controls remain visible while typing
+
+The control strip containing Text Size, Compact Row, Fine Compact, page scroll and Full Screen remains visible when the Android keyboard opens. Only the learning/news ticker rows are hidden temporarily to make room. The keyboard-aware WebView sizing continues to reserve space for the Send toolbar.

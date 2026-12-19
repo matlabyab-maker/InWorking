@@ -387,7 +387,7 @@ class MainActivity : Activity() {
                 bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(64), 0.82f))
             }
         }
-        bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(62)))
+        bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(64)))
         bottom.addView(
             button("Save Page", 10f, Color.rgb(255,183,115)) { savePage() },
             LinearLayout.LayoutParams(0, dp(64), 0.82f)
@@ -457,7 +457,7 @@ class MainActivity : Activity() {
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(70)))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)))
         // Orange learning / economy ticker sits directly above three equal news rows.
         val learningBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -576,6 +576,12 @@ class MainActivity : Activity() {
                 .putBoolean("home_bottom_70dp_sendrow_v528_applied", true)
                 .apply()
         }
+        if (!prefs.getBoolean("home_bottom_row_match_buttons_v549_applied", false)) {
+            prefs.edit()
+                .putInt("home_bottom_height", 64)
+                .putBoolean("home_bottom_row_match_buttons_v549_applied", true)
+                .apply()
+        }
         if (!prefs.getBoolean("home_layout_compact_20261219_applied", false)) {
             prefs.edit()
                 .putInt("home_top_height", 33)
@@ -604,8 +610,10 @@ class MainActivity : Activity() {
             val keyboardJustOpened = keyboardNowVisible && !imeVisibleForLayout
             if (keyboardNowVisible != imeVisibleForLayout) {
                 imeVisibleForLayout = keyboardNowVisible
+                // Keep Text Size / Compact Row / Fine Compact controls visible while typing.
+                // Only the learning and news ticker rows are hidden to free vertical space.
                 if (::homeControlStrip.isInitialized) {
-                    homeControlStrip.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
+                    homeControlStrip.visibility = View.VISIBLE
                 }
                 if (::homeLearningBar.isInitialized) {
                     homeLearningBar.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
@@ -1697,43 +1705,94 @@ class MainActivity : Activity() {
 
     private fun pageFile() {
         val web = current() ?: return
-        // Search for an existing file input first; then open the site's attachment menu.
-        // Stable test IDs and accessible labels cover current and older page layouts.
+        // The Files toolbar action must select a document/file, never the
+        // image-only input used by the site's Photos/Camera attachment option.
         val script = """(function(){
-          const visible = e => !!(e && !e.disabled && getComputedStyle(e).visibility !== 'hidden');
-          const label = e => [e.innerText,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.getAttribute('title'),e.getAttribute('data-tooltip')].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
-          const fire = e => { if(!e)return false; try{e.focus();e.click();return true;}catch(_){return false;} };
-          const findInput = () => Array.from(document.querySelectorAll('input[type="file"]')).find(e => !e.disabled);
-          let input = findInput();
-          if (input) { fire(input); return true; }
-          const controls = Array.from(document.querySelectorAll('button,[role="button"]')).filter(visible);
-          const plus = controls.find(e =>
+          const visible = e => !!(e && !e.disabled &&
+            getComputedStyle(e).visibility !== 'hidden' &&
+            getComputedStyle(e).display !== 'none');
+          const label = e => [
+            e.innerText, e.getAttribute('aria-label'), e.getAttribute('data-testid'),
+            e.getAttribute('title'), e.getAttribute('data-tooltip')
+          ].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+
+          const isImageOnlyInput = e => {
+            const accept = (e.getAttribute('accept') || '').toLowerCase().replace(/\s/g,'');
+            const capture = e.hasAttribute('capture');
+            const tokens = accept.split(',').filter(Boolean);
+            // Never activate image-only or camera-capture inputs from Files.
+            if (capture) return true;
+            if (tokens.length && tokens.every(t =>
+              t.startsWith('image/') || t === '.jpg' || t === '.jpeg' ||
+              t === '.png' || t === '.gif' || t === '.webp' || t === '.heic'
+            )) return true;
+            return false;
+          };
+          const fileInputs = () => Array.from(document.querySelectorAll('input[type="file"]'))
+            .filter(e => !e.disabled && !isImageOnlyInput(e));
+          const fire = e => {
+            if (!e) return false;
+            try { e.focus(); e.click(); return true; } catch (_) { return false; }
+          };
+          const controls = () => Array.from(document.querySelectorAll(
+            'button,[role="button"],[role="menuitem"],[role="option"]'
+          )).filter(visible);
+          const isFileChoice = e => {
+            const t = label(e);
+            if (!t || /(photo|photos|image|camera|gallery|عکس|تصویر|دوربین|گالری)/i.test(t)) return false;
+            return /^(file|files|upload file|upload files|file upload|choose file|browse files|add files|upload from computer|choose files|فایل|فایل‌ها|بارگذاری فایل|آپلود فایل|انتخاب فایل)$/.test(t) ||
+              (/(^|\b)(file|files)(\b|$)/.test(t) && !/(photo|image|camera|gallery)/.test(t));
+          };
+
+          // If the attachment menu is already open, choose its explicit Files item.
+          let entries = controls();
+          let fileChoice = entries.find(isFileChoice);
+          if (fileChoice) { fire(fileChoice); return true; }
+
+          // Open the attachment menu first. This avoids accidentally selecting
+          // the first hidden input, which on some site versions is Photos-only.
+          const plus = entries.find(e =>
             /composer-plus-btn|attach files|add files|attachment|attach|open.*(menu|attach)|(^|\W)(plus|add)(\W|$)|پیوست|افزودن/.test(label(e))
           );
-          if (!plus) return false;
-          fire(plus);
-          let tries = 0;
-          const seek = () => {
-            input = findInput();
-            if (input) { fire(input); return; }
-            const entries = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"],button,[role="button"]')).filter(visible);
-            const file = entries.find(e =>
-              /^(file|files|upload file|upload files|file upload|choose file|browse files|فایل|فایل‌ها|بارگذاری فایل|آپلود فایل|انتخاب فایل)$/.test(label(e)) ||
-              /^(add files|upload from computer|browse files|choose files)$/.test(label(e)) ||
-              (/file/.test(label(e)) && !/(photo|photos|image|camera|gallery)/.test(label(e)))
-            );
-            if (file) { fire(file); return; }
-            tries++;
-            if (tries < 16) setTimeout(seek, 250);
-          };
-          setTimeout(seek, 120);
-          return true;
+          if (plus) {
+            fire(plus);
+            let tries = 0;
+            const seek = () => {
+              const menuEntries = controls();
+              const choice = menuEntries.find(isFileChoice);
+              if (choice) { fire(choice); return; }
+              const candidates = fileInputs();
+              // Prefer explicit document accept filters over generic inputs.
+              const preferred = candidates.find(e => {
+                const a = (e.getAttribute('accept') || '').toLowerCase();
+                return a && !a.includes('*/*') && !a.includes('image/');
+              });
+              const generic = candidates.find(e => !(e.getAttribute('accept') || '').toLowerCase().includes('image/'));
+              if (preferred || generic) { fire(preferred || generic); return; }
+              tries++;
+              if (tries < 20) setTimeout(seek, 250);
+            };
+            setTimeout(seek, 120);
+            return true;
+          }
+
+          // Fallback only to a non-image file input. Never fall back to Photos.
+          const candidates = fileInputs();
+          const preferred = candidates.find(e => {
+            const a = (e.getAttribute('accept') || '').toLowerCase();
+            return a && !a.includes('*/*') && !a.includes('image/');
+          });
+          const generic = candidates.find(e => !(e.getAttribute('accept') || '').toLowerCase().includes('image/'));
+          if (preferred || generic) return fire(preferred || generic);
+          return false;
         })()""".trimIndent()
         web.evaluateJavascript(script) { result ->
             if (result == "false") {
-                toast("دکمه پیوست سایت پیدا نشد. صفحه را تازه‌سازی کنید و دوباره File را بزنید.")
+                toast("گزینه فایل سایت پیدا نشد. منوی پیوست را بررسی کنید؛ گزینه عکس عمداً انتخاب نمی‌شود.")
+                updateProjectReport("Files: گزینه مخصوص فایل در سایت پیدا نشد")
             } else {
-                toast("در حال باز کردن انتخاب فایل سایت…")
+                toast("در حال باز کردن انتخاب فایل‌های سایت…")
+                updateProjectReport("Files: انتخاب فایل در سایت درخواست شد")
             }
         }
     }
@@ -5565,7 +5624,7 @@ class MainActivity : Activity() {
         val targets = mutableListOf<HomeSizingTarget>()
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
-        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
+        if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 14, 13))

@@ -70,3 +70,30 @@ Version 5.47 - Keep the Send toolbar above the Android keyboard
 - Lower control, learning and news rows are temporarily hidden while typing and restored when the keyboard closes.
 - The WebView host returns to weighted full-height layout after the keyboard closes.
 - Device/Gradle build test not run in this environment.
+
+Version 5.48 - Correct Files attachment action
+
+- Reworked the Files toolbar action to select the website's explicit File/Files attachment menu item.
+- The Files action now rejects image-only inputs and camera-capture inputs, preventing it from opening the Photos flow.
+- When the attachment menu is available, Files opens that menu and selects a document/file option.
+- Fallback input selection prefers document-specific accept filters and never intentionally chooses image-only inputs.
+- Added a live report for success/failure to locate the website's file option.
+- The Photos action/flow is not modified.
+- Build and live website interaction test not run in this environment.
+
+Version 5.49 - Match Send row container to button height
+
+- Reduced the Send toolbar container height from 70dp to 64dp to match the 64dp buttons inside it.
+- Updated the bottom-row sizing default to 64dp.
+- Updated vertical separators to 64dp for consistent alignment.
+- Added a one-time preference migration so devices that previously saved the 70dp row height are corrected to 64dp.
+- Existing button actions and ordering are unchanged.
+- Build/device test not run in this environment.
+
+Version 5.50 - Keep Compact Row controls visible while typing
+
+- The Text Size / Compact Row / Fine Compact / scroll / Full Screen control strip is no longer hidden when the Android keyboard opens.
+- The learning ticker and news ticker rows still hide temporarily to free vertical space.
+- The Send toolbar remains reserved above the keyboard by the keyboard-aware layout calculation.
+- The control strip returns to its normal layout state automatically; no new preference is required.
+- Build/device test not run in this environment.
