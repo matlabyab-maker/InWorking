@@ -251,8 +251,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
-        top.addView(address, weight(1.22f, 48))
-        top.addView(button("GO", 14f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,48))
+        top.addView(address, weight(1.22f, 32))
+        top.addView(button("GO", 14f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,32))
         val chatGptButton = button("ChatGPT", 10f, Color.rgb(255,205,145)) {
             address.setText("https://chatgpt.com/")
             navigate()
@@ -262,20 +262,19 @@ class MainActivity : Activity() {
             openChatGPTInCustomTab()
             true
         }
-        top.addView(chatGptButton, weight(.48f,48))
-        top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
-        top.addView(button("Save\nPage", 13f, Color.rgb(255,183,115)) { savePage() }, weight(.62f,48))
-        top.addView(button("Hide", 11f, Color.rgb(255,239,180)) { showHomeHideSettings() }, weight(.42f,48))
-        top.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
+        top.addView(chatGptButton, weight(.48f,32))
+        top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(24)))
+        top.addView(button("Hide", 11f, Color.rgb(255,239,180)) { showHomeHideSettings() }, weight(.42f,32))
+        top.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(24)))
         downloadsButton = button("Downloads", 10f, Color.rgb(255,247,208)) { downloads() }
-        top.addView(downloadsButton, weight(.48f,48))
+        top.addView(downloadsButton, weight(.48f,32))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
-        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,48))
+        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,32))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
-            LinearLayout.LayoutParams(dp(1), dp(28)))
-        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,48))
+            LinearLayout.LayoutParams(dp(1), dp(24)))
+        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,32))
         homeTopRow = top
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(50)))
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(33)))
 
         // Project report ticker: fixed directly beneath the address bar.
         val projectReportRow = LinearLayout(this).apply {
@@ -311,7 +310,7 @@ class MainActivity : Activity() {
         }
         projectReportRow.addView(buildStatusBadge, LinearLayout.LayoutParams(dp(76), -1))
         homeProjectReportRow = projectReportRow
-        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(17)))
+        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(14)))
         projectReportRow.setOnLongClickListener { showProjectReportHistory(); true }
         projectReportHandler.postDelayed(projectReportCycleTask, 4500L)
 
@@ -382,6 +381,10 @@ class MainActivity : Activity() {
             }
         }
         bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(62)))
+        bottom.addView(
+            button("Save Page", 10f, Color.rgb(255,183,115)) { savePage() },
+            LinearLayout.LayoutParams(0, dp(64), 0.82f)
+        )
         bottom.addView(
             button("Cloudflare", 12f, Color.rgb(255,196,125)) { showCloudflareHub() },
             LinearLayout.LayoutParams(0, dp(64), 1.00f)
@@ -495,7 +498,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.rgb(28,76,105)); setBackgroundColor(Color.rgb(225,238,248))
             }, LinearLayout.LayoutParams(dp(58), -1))
             val ticker = TextView(this).apply {
-                text = "در حال دریافت اطلاعات..."; textSize = 14f; gravity = Gravity.CENTER_VERTICAL
+                text = "در حال دریافت اطلاعات..."; textSize = 13f; gravity = Gravity.CENTER_VERTICAL
                 setTextColor(Color.rgb(20,52,76)); isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
                 marqueeRepeatLimit = -1; isSelected = true; setPadding(dp(1), 0, dp(1), 0)
             }
@@ -537,7 +540,7 @@ class MainActivity : Activity() {
         newsFrame.addView(newsPanel, FrameLayout.LayoutParams(-1, -1))
         newsFrame.addView(newsControls, FrameLayout.LayoutParams(dp(66), -1, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
         newsPanel.setPadding(dp(1), 0, dp(68), 0)
-        root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(85)))
+        root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(61)))
         homeRootView = root
         // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
         if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
@@ -564,6 +567,17 @@ class MainActivity : Activity() {
             prefs.edit()
                 .putInt("home_bottom_height", 70)
                 .putBoolean("home_bottom_70dp_sendrow_v528_applied", true)
+                .apply()
+        }
+        if (!prefs.getBoolean("home_layout_compact_20261219_applied", false)) {
+            prefs.edit()
+                .putInt("home_top_height", 33)
+                .putInt("home_report_height", 14)
+                .putInt("home_news0_height", 14).putInt("home_news0_font", 13)
+                .putInt("home_news1_height", 14).putInt("home_news1_font", 13)
+                .putInt("home_news2_height", 14).putInt("home_news2_font", 13)
+                .putInt("home_news3_height", 14).putInt("home_news3_font", 13)
+                .putBoolean("home_layout_compact_20261219_applied", true)
                 .apply()
         }
         applyAllHomeSizing()
@@ -1366,9 +1380,9 @@ class MainActivity : Activity() {
             val eastAsiaQueryEncoded = java.net.URLEncoder.encode(eastAsiaQuery, "UTF-8")
             val eastAsiaFeeds = listOf(
                 "https://news.google.com/rss/search?q=$eastAsiaQueryEncoded&hl=fa&gl=IR&ceid=IR:fa",
-                "https://news.google.com/rss/search?q=$eastAsiaQueryEncoded&hl=en-US&gl=US&ceid=US:en",
-                "https://news.google.com/rss/search?q=China%20OR%20Japan%20OR%20South%20Korea%20site%3Aapnews.com%20OR%20site%3Areuters.com%20OR%20site%3Abbc.com&hl=en-US&gl=US&ceid=US:en",
-                "https://news.google.com/rss/search?q=Japan%20OR%20China%20OR%20Korea%20site%3Ascmp.com%20OR%20site%3Anhk.or.jp%20OR%20site%3Achannelnewsasia.com&hl=en-US&gl=US&ceid=US:en"
+                "https://news.google.com/rss/search?q=%DA%86%DB%8C%D9%86+OR+%D8%AA%D8%A7%DB%8C%D9%88%D8%A7%D9%86+OR+%D9%87%D9%86%DA%AF+%DA%A9%D9%86%DA%AF&hl=fa&gl=IR&ceid=IR:fa",
+                "https://news.google.com/rss/search?q=%DA%98%D8%A7%D9%BE%D9%86+OR+%DA%A9%D8%B1%D9%87+%D8%AC%D9%86%D9%88%D8%A8%DB%8C+OR+%DA%A9%D8%B1%D9%87+%D8%B4%D9%85%D8%A7%D9%84%DB%8C&hl=fa&gl=IR&ceid=IR:fa",
+                "https://news.google.com/rss/search?q=%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85+OR+%D8%AA%D8%A7%DB%8C%D9%84%D9%86%D8%AF+OR+%D9%85%D8%A7%D9%84%D8%B2%DB%8C+OR+%D8%A7%D9%86%D8%AF%D9%88%D9%86%D8%B2%DB%8C&hl=fa&gl=IR&ceid=IR:fa"
             )
             val headlines = mutableListOf<String>()
             feeds.forEach { feed -> try { headlines.addAll(readRssTitles(feed)) } catch (_: Exception) {} }
@@ -1462,8 +1476,9 @@ class MainActivity : Activity() {
     }
 
     private fun buildEarthquakeSummary(): String {
-        return try {
-            // Primary source: Iranian Seismological Center, Institute of Geophysics, University of Tehran.
+        val summaries = mutableListOf<String>()
+        try {
+            // Iranian Seismological Center, University of Tehran.
             val html = fetchText("https://irsc.ut.ac.ir/currentearthq.php?lang=fa")
             val rows = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>").findAll(html).map { it.groupValues[1] }.toList()
             val cells = rows.drop(1).firstNotNullOfOrNull { row ->
@@ -1472,11 +1487,22 @@ class MainActivity : Activity() {
                 }.filter { it.isNotBlank() }.toList()
                 if (values.size >= 3) values else null
             }
-            if (cells == null) "آخرین زلزله دانشگاه تهران: داده قابل‌خواندن در دسترس نیست"
-            else "آخرین زلزله دانشگاه تهران: ${cells.joinToString(" • ")} (مرکز لرزه‌نگاری کشوری)"
-        } catch (_: Exception) {
-            "آخرین زلزله دانشگاه تهران: دریافت داده از مرکز لرزه‌نگاری کشوری ممکن نشد"
-        }
+            if (cells != null) summaries.add("ایران: ${cells.joinToString(" • ")} (مرکز لرزه‌نگاری کشوری)")
+        } catch (_: Exception) { }
+        try {
+            // Independent global source: USGS earthquakes during the past 24 hours.
+            val json = org.json.JSONObject(fetchText("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"))
+            val features = json.optJSONArray("features")
+            val items = mutableListOf<String>()
+            for (i in 0 until minOf(features?.length() ?: 0, 5)) {
+                val props = features?.optJSONObject(i)?.optJSONObject("properties") ?: continue
+                val magnitude = props.optDouble("mag", Double.NaN)
+                val place = props.optString("place", "").trim()
+                if (place.isNotBlank() && !magnitude.isNaN()) items.add("بزرگی ${"%.1f".format(java.util.Locale.US, magnitude)}، $place")
+            }
+            if (items.isNotEmpty()) summaries.add("جهانی (USGS، ۲۴ ساعت اخیر): ${items.joinToString(" | ")}")
+        } catch (_: Exception) { }
+        return summaries.joinToString("     •     ").ifBlank { "اخبار زلزله: دریافت داده از منابع دانشگاه تهران و USGS در حال حاضر ممکن نشد" }
     }
 
     private fun current()=tabs.getOrNull(active)?.web
@@ -1626,8 +1652,9 @@ class MainActivity : Activity() {
             if (input) { fire(input); return; }
             const entries = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"],button,[role="button"]')).filter(visible);
             const file = entries.find(e =>
-              /^(file|files|upload file|upload files|file upload|add photos and files|photos and files|choose file|فایل|بارگذاری فایل|آپلود فایل)$/.test(label(e)) ||
-              /add.*(photo|file)|upload.*(file|computer|device)|attach.*file|browse.*file/.test(label(e))
+              /^(file|files|upload file|upload files|file upload|choose file|browse files|فایل|فایل‌ها|بارگذاری فایل|آپلود فایل|انتخاب فایل)$/.test(label(e)) ||
+              /^(add files|upload from computer|browse files|choose files)$/.test(label(e)) ||
+              (/file/.test(label(e)) && !/(photo|photos|image|camera|gallery)/.test(label(e)))
             );
             if (file) { fire(file); return; }
             tries++;
@@ -2017,14 +2044,14 @@ class MainActivity : Activity() {
     }
     private fun savePage(){
         val w=current()?:return
-        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)")
-        val extensions=arrayOf("html","txt","pdf")
-        val mimes=arrayOf("text/html","text/plain","application/pdf")
+        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)","Full page image (.jpg)")
+        val extensions=arrayOf("html","txt","pdf","jpg")
+        val mimes=arrayOf("text/html","text/plain","application/pdf","image/jpeg")
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
         AlertDialog.Builder(this).setTitle("Save Page — انتخاب فرمت")
             .setItems(formats){_,which->
                 val fileName=if(title.endsWith("."+extensions[which],true)) title else "$title.${extensions[which]}"
-                if(which==2){
+                if(extensions[which]=="pdf"){
                     try { val pm=getSystemService(PRINT_SERVICE) as PrintManager; pm.print(fileName.removeSuffix(".pdf"),w.createPrintDocumentAdapter(fileName),PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setResolution(PrintAttributes.Resolution("sbb", "InWorking PDF", 300, 300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()) }
                     catch(e:Exception){toast("PDF در دسترس نیست: ${e.message}")}
                 } else {
@@ -2035,6 +2062,7 @@ class MainActivity : Activity() {
             }.setNegativeButton("لغو",null).show()
     }
     private fun writePageToUri(item:PendingPageSave,uri:Uri){
+        if (item.format == "jpg") { saveFullPageJpeg(item.web, uri); return }
         val script = if(item.format=="txt") {
             """(function(){return document.body ? document.body.innerText : document.documentElement.innerText})()"""
         } else {
@@ -2102,6 +2130,36 @@ class MainActivity : Activity() {
             }
         }
     }
+    private fun saveFullPageJpeg(web: WebView, uri: Uri) {
+        web.evaluateJavascript("Math.max(document.documentElement ? document.documentElement.scrollHeight : 0, document.body ? document.body.scrollHeight : 0)") { value ->
+            try {
+                val cssHeight = value?.trim()?.toDoubleOrNull()?.toInt() ?: 0
+                val width = web.width
+                if (cssHeight <= 0 || width <= 0) throw IllegalStateException("ابعاد صفحه قابل‌خواندن نیست")
+                val fullHeight = (cssHeight * web.scale).toInt().coerceAtLeast(web.height)
+                val reduction = minOf(1f, 16000f / fullHeight.toFloat(), 12000f / width.toFloat())
+                val bitmapWidth = (width * reduction).toInt().coerceAtLeast(1)
+                val bitmapHeight = (fullHeight * reduction).toInt().coerceAtLeast(1)
+                val oldParams = web.layoutParams
+                val oldScrollY = web.scrollY
+                val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+                try {
+                    web.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(fullHeight, View.MeasureSpec.EXACTLY))
+                    web.layout(0, 0, width, fullHeight)
+                    val canvas = android.graphics.Canvas(bitmap)
+                    canvas.scale(reduction, reduction)
+                    web.draw(canvas)
+                    contentResolver.openOutputStream(uri)?.use { stream ->
+                        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, stream)) throw IllegalStateException("تبدیل تصویر JPG ناموفق بود")
+                    } ?: throw IllegalStateException("فایل مقصد باز نشد")
+                    toast(if (reduction < 1f) "تصویر تمام‌صفحه JPG ذخیره شد (با کاهش اندازه برای پایداری)" else "تصویر تمام‌صفحه JPG ذخیره شد")
+                } finally {
+                    bitmap.recycle(); web.layoutParams = oldParams; web.requestLayout(); web.post { web.scrollTo(0, oldScrollY) }
+                }
+            } catch (e: Exception) { toast("ذخیره JPG ناموفق بود: ${e.message}") }
+        }
+    }
+
     private fun downloads(){ startActivity(Intent(this, DownloadActivity::class.java)) }
     private fun copy(){ val cm=getSystemService(CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("URL",current()?.url?:address.text.toString()));toast("نشانی کپی شد") }
     private fun paste() {
@@ -5281,16 +5339,16 @@ class MainActivity : Activity() {
 
     private fun homeSizingTargets(): List<HomeSizingTarget> {
         val targets = mutableListOf<HomeSizingTarget>()
-        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 50, 14))
-        if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 20, 20))
+        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
+        if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 14, 13))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
-            targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 17, 14))
-            targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 17, 14))
-            targets.add(HomeSizingTarget("news2", "نوار خبر آبی سوم", homeNewsRows[2], 17, 14))
-            targets.add(HomeSizingTarget("news3", "نوار خبر آبی چهارم: شرق آسیا", homeNewsRows[3], 17, 14))
+            targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 14, 13))
+            targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 14, 13))
+            targets.add(HomeSizingTarget("news2", "نوار خبر آبی سوم", homeNewsRows[2], 14, 13))
+            targets.add(HomeSizingTarget("news3", "نوار خبر آبی چهارم: شرق آسیا", homeNewsRows[3], 14, 13))
         }
         if (::homeRootView.isInitialized) {
             val buttons = mutableListOf<Button>()

@@ -29,3 +29,17 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Verification notes
 The source and ZIP structure were checked. A local Android build could not be run in this environment because this project archive does not include the Gradle wrapper and no Gradle installation or Android SDK is available here. Install/build verification on a device remains outstanding.
+
+
+## Version 5.43 changes
+- Files button now searches specifically for file-oriented attachment actions and excludes Photos/Gallery actions.
+- Save Page moved from the upper address row into the bottom Send toolbar.
+- Reduced the upper row containing Hide to 33dp (approximately one-third shorter than 50dp).
+- Set the report row to 14dp.
+- Set all four blue news rows to 14dp with 13sp text and reduced the news frame to remove unused vertical space.
+- East Asia ticker now uses Persian-localized Google News RSS queries for several East Asian regions.
+- Save Page includes a full-page JPG capture option in addition to HTML, TXT and PDF.
+- Earthquake summaries use both the University of Tehran source and the independent USGS global 24-hour GeoJSON feed.
+- Existing Google sign-in and Cloudflare Worker/token source files were left unchanged.
+
+Build note: this source update has not been compiled in this environment. Please use the GitHub Actions workflow or an Android/Gradle environment to verify the APK build.
