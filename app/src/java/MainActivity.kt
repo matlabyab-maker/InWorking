@@ -89,6 +89,8 @@ class MainActivity : Activity() {
     private var projectReportHistoryLoaded = false
     private var projectReportIndex = 0
     private val projectReportHandler = Handler(Looper.getMainLooper())
+    private var transientReportView: TextView? = null
+    private var transientReportHideTask: Runnable? = null
     private val projectReportCycleTask = object : Runnable {
         override fun run() {
             if (::projectReportText.isInitialized && projectReportHistory.isNotEmpty()) {
@@ -106,6 +108,7 @@ class MainActivity : Activity() {
     private lateinit var homeProjectReportRow: LinearLayout
     private lateinit var homeTabsRow: LinearLayout
     private lateinit var homeBottomRow: LinearLayout
+    private var imeVisibleForLayout = false
     private lateinit var homeControlStrip: LinearLayout
     private lateinit var homeLearningBar: LinearLayout
     private lateinit var homeNewsFrame: FrameLayout
@@ -245,6 +248,7 @@ class MainActivity : Activity() {
         // Keep the Android status bar hidden for the entire app lifetime.
         // The system navigation bar (Back/Home/Recents) remains visible.
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         aiAccessTokenForSession = loadAiTokenSecurely()
         window.statusBarColor = Color.rgb(255, 224, 190)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
@@ -314,9 +318,8 @@ class MainActivity : Activity() {
         }
         projectReportRow.addView(buildStatusBadge, LinearLayout.LayoutParams(dp(76), -1))
         homeProjectReportRow = projectReportRow
-        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(14)))
-        projectReportRow.setOnLongClickListener { showProjectReportHistory(); true }
-        projectReportHandler.postDelayed(projectReportCycleTask, 4500L)
+        // The permanent report strip is removed; reports appear temporarily as overlays.
+        projectReportRow.visibility = View.GONE
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
@@ -588,6 +591,34 @@ class MainActivity : Activity() {
         applySavedHomeVisibility()
         applyCompactRows()
         setContentView(root)
+        // When the keyboard opens, reclaim the lower ticker/control area so the
+        // ChatGPT composer and the app's Send button remain in the visible area.
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val visibleFrame = android.graphics.Rect()
+            root.getWindowVisibleDisplayFrame(visibleFrame)
+            val fullHeight = root.rootView.height
+            val keyboardHeight = (fullHeight - visibleFrame.bottom).coerceAtLeast(0)
+            val keyboardNowVisible = keyboardHeight > dp(140)
+            if (keyboardNowVisible != imeVisibleForLayout) {
+                imeVisibleForLayout = keyboardNowVisible
+                if (::homeControlStrip.isInitialized) {
+                    homeControlStrip.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
+                }
+                if (::homeLearningBar.isInitialized) {
+                    homeLearningBar.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
+                }
+                if (::homeNewsFrame.isInitialized) {
+                    homeNewsFrame.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
+                }
+                if (keyboardNowVisible) {
+                    // Nudge the focused composer into the resized WebView viewport.
+                    current()?.evaluateJavascript(
+                        """(()=>{const a=document.activeElement;if(a&&(/^(TEXTAREA|INPUT)$/.test(a.tagName)||a.isContentEditable)){a.scrollIntoView({block:'center',inline:'nearest'});}})()""",
+                        null
+                    )
+                }
+            }
+        }
         window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { oldFocus, newFocus ->
             if (oldFocus is EditText) lastFocusedEditText = oldFocus
             if (newFocus is EditText) lastFocusedEditText = newFocus
@@ -2547,8 +2578,7 @@ class MainActivity : Activity() {
                     .forEach { projectReportHistory.addLast(it) }
                 projectReportHistoryLoaded = true
             }
-            // Keep a bounded, chronological activity log so browser, GitHub and Cloudflare
-            // operations/results/errors all remain reviewable from the home report ticker.
+            // Preserve the chronological activity history while showing the latest event immediately.
             if (projectReportHistory.lastOrNull() != cleanMessage) {
                 projectReportHistory.addLast(cleanMessage)
                 while (projectReportHistory.size > 80) projectReportHistory.removeFirst()
@@ -2557,6 +2587,39 @@ class MainActivity : Activity() {
             projectReportIndex = 0
             projectReportText.text = "گزارش: $cleanMessage"
             projectReportText.isSelected = true
+
+            val content = findViewById<FrameLayout>(android.R.id.content) ?: return@runOnUiThread
+            val report = transientReportView ?: TextView(this).also { view ->
+                view.textSize = 12f
+                view.includeFontPadding = true
+                view.gravity = Gravity.CENTER_VERTICAL
+                view.setTextColor(Color.WHITE)
+                view.setPadding(dp(12), dp(8), dp(12), dp(8))
+                view.setBackgroundColor(Color.rgb(42, 55, 68))
+                view.elevation = dp(8).toFloat()
+                view.isClickable = true
+                view.setOnClickListener { showProjectReportHistory() }
+                view.contentDescription = "گزارش موقت؛ برای مشاهده تاریخچه لمس کنید"
+                transientReportView = view
+                content.addView(
+                    view,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP
+                    ).apply {
+                        leftMargin = dp(6)
+                        rightMargin = dp(6)
+                        topMargin = dp(33)
+                    }
+                )
+            }
+            report.text = cleanMessage
+            report.visibility = View.VISIBLE
+            transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
+            val hideTask = Runnable { report.visibility = View.GONE }
+            transientReportHideTask = hideTask
+            projectReportHandler.postDelayed(hideTask, 10_000L)
         }
     }
 
@@ -5389,7 +5452,6 @@ class MainActivity : Activity() {
     private fun homeVisibilityTargets(includeSend: Boolean = false): List<HomeVisibilityTarget> {
         val targets = mutableListOf<HomeVisibilityTarget>()
         if (::homeTopRow.isInitialized) targets.add(HomeVisibilityTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow))
-        if (::homeProjectReportRow.isInitialized) targets.add(HomeVisibilityTarget("report", "نوار گزارش پروژه و Build", homeProjectReportRow))
         if (::homeTabsRow.isInitialized) targets.add(HomeVisibilityTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow))
         if (::progressTrack.isInitialized) targets.add(HomeVisibilityTarget("progress", "نوار پیشرفت بارگذاری صفحه", progressTrack))
         if (::homeLearningBar.isInitialized) targets.add(HomeVisibilityTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar))
@@ -5471,7 +5533,6 @@ class MainActivity : Activity() {
     private fun homeSizingTargets(): List<HomeSizingTarget> {
         val targets = mutableListOf<HomeSizingTarget>()
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
-        if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 14, 13))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))

@@ -42,3 +42,22 @@ Version 5.44 - Persistent Android status bar hiding
 - DownloadActivity follows the same policy: top status bar hidden, bottom navigation buttons visible.
 - No browser layout rows or web content dimensions were manually changed beyond the Android status-bar area becoming available.
 - Build/live device test status: not run in this environment.
+
+Version 5.45 - Temporary live activity reports
+
+- Removed the permanent top report/Build strip from the visible home layout.
+- Every updateProjectReport event immediately appears in a temporary overlay for 10 seconds, then disappears automatically.
+- A newer event replaces the current message and restarts the 10-second timer.
+- The overlay does not reserve permanent layout height.
+- Existing activity history remains saved and can be opened by tapping the temporary report.
+- Removed the report strip from Hide and sizing controls.
+- Build/device test not run in this environment.
+
+Version 5.46 - Keyboard and composer visibility
+
+- MainActivity now requests SOFT_INPUT_ADJUST_RESIZE in both runtime window configuration and AndroidManifest.
+- When the keyboard appears, the app temporarily hides the lower control strip and learning/news ticker rows to free vertical space.
+- The main Send toolbar remains visible while typing.
+- When the keyboard closes, the hidden control/ticker rows are restored.
+- On keyboard appearance, the focused input/composer is nudged into the visible WebView viewport.
+- Build/device validation has not been run in this environment.

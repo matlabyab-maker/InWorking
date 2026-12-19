@@ -48,3 +48,13 @@ Build note: this source update has not been compiled in this environment. Please
 ## Version 5.44 - Android system status bar
 
 The Android status bar at the top (clock, mobile signal/SIM and battery icons) is hidden persistently throughout InWorking, including the Downloads activity. The bottom Android navigation bar (Back, Home and Recents) remains visible. The in-app Full Screen button, when used, only toggles the bottom navigation bar and does not restore the top status bar.
+
+
+## Version 5.45 - Temporary live reports
+
+The permanent report strip under the address row has been removed from the visible layout. Activity, loading, connection, download, build, success and error messages routed through `updateProjectReport` appear immediately in a temporary overlay for 10 seconds and then disappear automatically. A newer event replaces the visible message and restarts the 10-second display period. The existing report history remains accessible by tapping the temporary message.
+
+
+## Version 5.46 - Keyboard visibility
+
+The main Activity uses Android `adjustResize` so the WebView viewport can shrink above the keyboard instead of being obscured. While the keyboard is visible, the app temporarily hides its lower Text Size/Compact/scroll/Full Screen strip and the learning/news ticker area to reserve space for the ChatGPT composer and the app's Send button. These rows return when the keyboard closes. The focused text input is also scrolled into the visible WebView area.
