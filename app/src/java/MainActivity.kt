@@ -74,6 +74,7 @@ class MainActivity : Activity() {
     private lateinit var downloadsButton: Button
     private lateinit var pageScrollButton: Button
     private var pageScrollUpNext = true
+    private var immersiveNavigationEnabled = false
     private lateinit var tabsButton: Button
     private var lastFocusedEditText: EditText? = null
     private val hourlyLightShowHandler = Handler(Looper.getMainLooper())
@@ -241,6 +242,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the Android status bar hidden for the entire app lifetime.
+        // The system navigation bar (Back/Home/Recents) remains visible.
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         aiAccessTokenForSession = loadAiTokenSecurely()
         window.statusBarColor = Color.rgb(255, 224, 190)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
@@ -2257,7 +2261,26 @@ class MainActivity : Activity() {
             }
             .show()
     }
-    private fun fullscreen(){ val f=WindowManager.LayoutParams.FLAG_FULLSCREEN;if(window.attributes.flags and f!=0){window.clearFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE}else{window.addFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY} }
+    private fun applyPersistentSystemBars() {
+        // Never show the status bar. Only the optional Full Screen button may
+        // hide the bottom navigation bar temporarily.
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.decorView.systemUiVisibility = if (immersiveNavigationEnabled) {
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        } else {
+            View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
+    private fun fullscreen() {
+        immersiveNavigationEnabled = !immersiveNavigationEnabled
+        applyPersistentSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyPersistentSystemBars()
+    }
 
     // Compact Row has its own target list. The Send toolbar is included here,
     // while it remains excluded from Hide so it can always restore hidden rows.

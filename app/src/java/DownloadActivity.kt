@@ -46,6 +46,8 @@ class DownloadActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Hide only the top status bar; keep Android navigation buttons visible.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
         buildPage()
         selectFilter(selectedFilter)
     }
@@ -53,8 +55,7 @@ class DownloadActivity : Activity() {
     private fun buildPage() {
         window.statusBarColor = orange
         window.navigationBarColor = pageBackground
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

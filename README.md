@@ -43,3 +43,8 @@ The source and ZIP structure were checked. A local Android build could not be ru
 - Existing Google sign-in and Cloudflare Worker/token source files were left unchanged.
 
 Build note: this source update has not been compiled in this environment. Please use the GitHub Actions workflow or an Android/Gradle environment to verify the APK build.
+
+
+## Version 5.44 - Android system status bar
+
+The Android status bar at the top (clock, mobile signal/SIM and battery icons) is hidden persistently throughout InWorking, including the Downloads activity. The bottom Android navigation bar (Back, Home and Recents) remains visible. The in-app Full Screen button, when used, only toggles the bottom navigation bar and does not restore the top status bar.

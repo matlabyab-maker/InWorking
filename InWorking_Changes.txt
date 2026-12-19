@@ -33,3 +33,12 @@ Cloudflare API repair — 2026-12-19
 - Download index.js now uses the current raw GET /accounts/{account_id}/workers/scripts/{script_name} endpoint instead of deprecated content/v2.
 - Missing management credentials now show exact Variable/Secret names and the required Workers Scripts Read permission.
 - Save/download does not modify the deployed Worker.
+
+Version 5.44 - Persistent Android status bar hiding
+
+- MainActivity now sets FLAG_FULLSCREEN at startup, hiding the Android top status bar (clock, signal, SIM, battery) permanently while keeping the bottom Android navigation bar visible.
+- The app's Full Screen button now toggles only the bottom navigation bar; it can no longer reveal the status bar.
+- System bar behavior is reapplied when the main Activity regains window focus.
+- DownloadActivity follows the same policy: top status bar hidden, bottom navigation buttons visible.
+- No browser layout rows or web content dimensions were manually changed beyond the Android status-bar area becoming available.
+- Build/live device test status: not run in this environment.
