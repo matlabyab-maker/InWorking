@@ -2729,6 +2729,8 @@ class MainActivity : Activity() {
     }
 
     private val aiTokenKeyAlias = "InWorkingAiAccessTokenKey"
+    @Volatile private var aiTokenStorageStatus: String = "وضعیت توکن هنوز بررسی نشده است"
+
 
     /**
      * Stores APP_ACCESS_TOKEN encrypted with an Android Keystore AES-GCM key.
@@ -2761,24 +2763,50 @@ class MainActivity : Activity() {
                 .putString("ai_token_ciphertext", android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP))
                 .apply()
             aiAccessTokenForSession = token
+            aiTokenStorageStatus = "توکن با موفقیت و به‌صورت رمزگذاری‌شده ذخیره شد."
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            aiTokenStorageStatus = "ذخیره امن توکن ناموفق بود: ${e.javaClass.simpleName}"
             false
         }
     }
 
+    /**
+     * Loads the encrypted APP_ACCESS_TOKEN without deleting damaged data.
+     * A missing Keystore key or failed authentication is surfaced to the UI
+     * so the user can enter the same token again.
+     */
     private fun loadAiTokenSecurely(): String? {
+        val ivText = prefs.getString("ai_token_iv", null)
+        val encryptedText = prefs.getString("ai_token_ciphertext", null)
+        if (ivText.isNullOrBlank() && encryptedText.isNullOrBlank()) {
+            aiTokenStorageStatus = "هیچ APP_ACCESS_TOKEN ذخیره‌شده‌ای پیدا نشد. اگر برنامه تازه نصب شده، توکن را دوباره وارد کنید."
+            return null
+        }
+        if (ivText.isNullOrBlank() || encryptedText.isNullOrBlank()) {
+            aiTokenStorageStatus = "اطلاعات رمزگذاری توکن ناقص است؛ APP_ACCESS_TOKEN را دوباره وارد و ذخیره کنید."
+            return null
+        }
         return try {
-            val ivText = prefs.getString("ai_token_iv", null) ?: return null
-            val encryptedText = prefs.getString("ai_token_ciphertext", null) ?: return null
             val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            val secretKey = keyStore.getKey(aiTokenKeyAlias, null) as? SecretKey ?: return null
+            val secretKey = keyStore.getKey(aiTokenKeyAlias, null) as? SecretKey
+            if (secretKey == null) {
+                aiTokenStorageStatus = "کلید امن قبلی در Android Keystore پیدا نشد. توکن قبلی قابل بازیابی نیست؛ همان APP_ACCESS_TOKEN را دوباره وارد کنید. داده رمزگذاری‌شده پاک نشده است."
+                return null
+            }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             val iv = android.util.Base64.decode(ivText, android.util.Base64.NO_WRAP)
             val encrypted = android.util.Base64.decode(encryptedText, android.util.Base64.NO_WRAP)
             cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
-            cipher.doFinal(encrypted).toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
-        } catch (_: Exception) {
+            val restored = cipher.doFinal(encrypted).toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
+            if (restored == null) {
+                aiTokenStorageStatus = "توکن ذخیره‌شده خالی یا نامعتبر است؛ آن را دوباره وارد کنید."
+            } else {
+                aiTokenStorageStatus = "APP_ACCESS_TOKEN از حافظه امن بازیابی شد."
+            }
+            restored
+        } catch (e: Exception) {
+            aiTokenStorageStatus = "بازیابی توکن از حافظه امن ناموفق بود (${e.javaClass.simpleName}). همان توکن را دوباره وارد و ذخیره کنید."
             null
         }
     }
@@ -2815,6 +2843,12 @@ class MainActivity : Activity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(aiAccessTokenForSession.orEmpty())
+        }
+        val tokenStatusView = TextView(this).apply {
+            text = aiTokenStorageStatus
+            textSize = 12f
+            setTextColor(if (aiAccessTokenForSession.isNullOrBlank()) Color.rgb(150, 65, 20) else Color.rgb(35, 110, 65))
+            setPadding(0, dp(4), 0, dp(7))
         }
         val actionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2884,13 +2918,26 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(8), dp(18), 0)
             addView(endpoint)
             addView(accessToken)
+            addView(tokenStatusView)
             addView(actionRow)
+            val indexActions = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(5), 0, dp(5))
+                addView(button("Download index.js", 12f, Color.rgb(210, 238, 220)) {
+                    showCloudflareIndexManagerForAction(downloadOnly = true)
+                }, LinearLayout.LayoutParams(0, dp(46), 1f))
+                addView(button("Upload & Replace index.js", 12f, Color.rgb(255, 224, 190)) {
+                    showCloudflareIndexManagerForAction(downloadOnly = false)
+                }, LinearLayout.LayoutParams(0, dp(46), 1f))
+            }
+            addView(indexActions)
             addView(requestTitle)
             // Let the request editor consume all remaining dialog height.
             addView(conversationalRequest, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(sendRequestButton, LinearLayout.LayoutParams(-1, dp(44)))
             addView(TextView(this@MainActivity).apply {
-                text = "APP_ACCESS_TOKEN پس از ذخیره با Android Keystore رمزگذاری می‌شود و برای اجراهای بعدی باقی می‌ماند. برای مدیریت حساب، CLOUDFLARE_ACCOUNT_ID و Secret با نام CLOUDFLARE_API_TOKEN را فقط در تنظیمات خود Worker ثبت کنید؛ کلید مدیریتی را در این برنامه وارد نکنید."
+                text = "APP_ACCESS_TOKEN پس از ذخیره با Android Keystore رمزگذاری می‌شود. اگر برنامه حذف و دوباره نصب شود یا کلید امن دستگاه از بین برود، ممکن است توکن قبلی قابل بازیابی نباشد؛ در این حالت همان توکن را دوباره وارد کنید. حذف و نصب مجدد برنامه اطلاعات محلی را پاک می‌کند. برای مدیریت حساب، CLOUDFLARE_ACCOUNT_ID و Secret با نام CLOUDFLARE_API_TOKEN را فقط در تنظیمات Worker ثبت کنید؛ کلید مدیریتی را در این برنامه وارد نکنید."
                 textSize = 12f
                 setTextColor(Color.DKGRAY)
                 setPadding(0, dp(8), 0, 0)
@@ -3767,14 +3814,45 @@ class MainActivity : Activity() {
         val options = arrayOf(
             "Worker Connection | تنظیم اتصال و درخواست",
             "Worker & Secrets Management | مدیریت Worker و Secretها",
+            "Download index.js from Cloudflare",
+            "Upload & Replace index.js on Cloudflare",
             "Sct | بررسی یک‌دقیقه‌ای اتصال"
         )
         showSeparatedOptions("Cloudflare | Settings", options) { which ->
             when (which) {
                 0 -> configureAiBridge()
                 1 -> showCloudflareManager()
-                2 -> toggleSctConnection()
+                2 -> selectCloudflareWorkerForIndexAction(download = true)
+                3 -> selectCloudflareWorkerForIndexAction(download = false)
+                4 -> toggleSctConnection()
             }
+        }
+    }
+
+    /** Select the exact Worker before downloading or replacing its index.js. */
+    private fun selectCloudflareWorkerForIndexAction(download: Boolean) {
+        performCloudflareRequest("/v1/cloudflare/workers") { code, result ->
+            if (code !in 200..299 || !result.optBoolean("ok")) {
+                showIndexResult(false, "فهرست Workerها دریافت نشد: ${result.optString("error", "HTTP $code")}")
+                return@performCloudflareRequest
+            }
+            val workers = result.optJSONArray("workers") ?: org.json.JSONArray()
+            val names = (0 until workers.length()).mapNotNull { i ->
+                workers.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() }
+            }
+            if (names.isEmpty()) {
+                showIndexResult(false, "هیچ Workerای در حساب پیدا نشد.")
+                return@performCloudflareRequest
+            }
+            AlertDialog.Builder(this)
+                .setTitle(if (download) "Download index.js | انتخاب Worker" else "Replace index.js | انتخاب Worker")
+                .setItems(names.toTypedArray()) { _, which ->
+                    val script = names[which]
+                    if (download) downloadLatestCloudflareIndex(script)
+                    else chooseCloudflareIndexFile(script)
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 
@@ -4219,6 +4297,36 @@ class MainActivity : Activity() {
                     output.add(Triple(childUri, name, mime))
                 }
             }
+        }
+    }
+
+    /**
+     * Quick actions exposed directly in Cloudflare Connection settings.
+     * The user chooses the target Worker, then performs only the requested action.
+     */
+    private fun showCloudflareIndexManagerForAction(downloadOnly: Boolean) {
+        performCloudflareRequest("/v1/cloudflare/workers") { code, result ->
+            if (code !in 200..299 || !result.optBoolean("ok")) {
+                showIndexResult(false, "فهرست Workerها دریافت نشد: ${result.optString("error", "HTTP $code")}")
+                return@performCloudflareRequest
+            }
+            val workers = result.optJSONArray("workers") ?: org.json.JSONArray()
+            if (workers.length() == 0) {
+                showIndexResult(false, "هیچ Workerای در حساب Cloudflare پیدا نشد.")
+                return@performCloudflareRequest
+            }
+            val names = Array(workers.length()) { i -> workers.optJSONObject(i)?.optString("id", "") ?: "" }
+            val title = if (downloadOnly) "انتخاب سایت برای دانلود index.js" else "انتخاب سایت برای جایگزینی index.js"
+            AlertDialog.Builder(this).setTitle(title)
+                .setItems(names) { _, which ->
+                    val script = names[which]
+                    if (downloadOnly) {
+                        downloadLatestCloudflareIndex(script)
+                    } else {
+                        chooseCloudflareIndexFile(script)
+                    }
+                }
+                .setNegativeButton("بستن", null).show()
         }
     }
 

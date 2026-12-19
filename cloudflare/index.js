@@ -570,6 +570,118 @@ export default {
       }
     }
 
+    // Download the current main JavaScript module of a Worker.
+    if (
+      url.pathname === "/v1/cloudflare/index" &&
+      request.method === "GET"
+    ) {
+      const script = url.searchParams.get("script") || "";
+      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script)) {
+        return json({ ok: false, error: "Invalid Worker name." }, 400);
+      }
+      if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
+        return json({ ok: false, error: "CLOUDFLARE_ACCOUNT_ID و CLOUDFLARE_API_TOKEN در Worker تنظیم نشده‌اند." }, 503);
+      }
+
+      const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/workers/scripts/${encodeURIComponent(script)}/content/v2`;
+      const response = await fetch(apiUrl, {
+        headers: { "Authorization": `Bearer ${env.CLOUDFLARE_API_TOKEN}` }
+      });
+      if (!response.ok) {
+        let detail = `Cloudflare HTTP ${response.status}`;
+        try {
+          const errorData = await response.json();
+          detail = errorData?.errors?.[0]?.message || detail;
+        } catch {}
+        return json({ ok: false, error: detail }, response.status);
+      }
+
+      const contentType = response.headers.get("content-type") || "";
+      let source = "";
+
+      // The /content/v2 endpoint normally returns the source directly. Keep
+      // multipart handling as a compatibility fallback for module responses.
+      try {
+        if (contentType.toLowerCase().includes("multipart/form-data")) {
+          const form = await response.formData();
+          for (const [partName, value] of form.entries()) {
+            const nameLooksLikeJs = /(?:^|\/)index\.js$/i.test(partName);
+            if (typeof value === "string") {
+              if (nameLooksLikeJs && value.trim()) {
+                source = value;
+                break;
+              }
+            } else if (
+              nameLooksLikeJs ||
+              (value.type || "").toLowerCase().includes("javascript")
+            ) {
+              source = await value.text();
+              if (source.trim()) break;
+            }
+          }
+        } else {
+          source = await response.text();
+        }
+      } catch {
+        return json({ ok: false, error: "خواندن محتوای index.js از پاسخ Cloudflare ناموفق بود." }, 502);
+      }
+
+      if (!source.trim()) {
+        return json({ ok: false, error: "فایل اصلی JavaScript از پاسخ Cloudflare استخراج نشد؛ نوع پاسخ: " + contentType }, 502);
+      }
+      return json({ ok: true, script, filename: "index.js", source });
+    }
+
+    // Replace only the Worker source module. The content endpoint preserves
+    // the existing Worker configuration, bindings, routes and metadata.
+    if (
+      url.pathname === "/v1/cloudflare/index" &&
+      request.method === "POST"
+    ) {
+      let body;
+      try {
+        body = await readJson(request, 5500000);
+      } catch (error) {
+        const tooLarge = error.message === "REQUEST_TOO_LARGE";
+        return json({ ok: false, error: tooLarge ? "index.js از حد مجاز ۵ مگابایت بزرگ‌تر است." : "Invalid JSON request." }, tooLarge ? 413 : 400);
+      }
+
+      const script = typeof body.script === "string" ? body.script : "";
+      const filename = typeof body.filename === "string" ? body.filename : "index.js";
+      const source = typeof body.source === "string" ? body.source : "";
+      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(script) || filename !== "index.js" || !source.trim()) {
+        return json({ ok: false, error: "نام Worker یا فایل معتبر نیست؛ فقط index.js غیرخالی پذیرفته می‌شود." }, 400);
+      }
+      if (new TextEncoder().encode(source).byteLength > 5000000) {
+        return json({ ok: false, error: "index.js از حد مجاز ۵ مگابایت بزرگ‌تر است." }, 413);
+      }
+      if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
+        return json({ ok: false, error: "CLOUDFLARE_ACCOUNT_ID و CLOUDFLARE_API_TOKEN در Worker تنظیم نشده‌اند." }, 503);
+      }
+
+      const metadata = {
+        main_module: "index.js"
+      };
+      const form = new FormData();
+      form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+      form.append("index.js", new Blob([source], { type: "application/javascript+module" }), "index.js");
+
+      const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/workers/scripts/${encodeURIComponent(script)}/content`;
+      const response = await fetch(apiUrl, {
+        method: "PUT",
+        headers: { "Authorization": `Bearer ${env.CLOUDFLARE_API_TOKEN}` },
+        body: form
+      });
+
+      let result = {};
+      try { result = await response.json(); } catch {}
+      if (!response.ok || result.success === false) {
+        const detail = result?.errors?.[0]?.message || `Cloudflare HTTP ${response.status}`;
+        return json({ ok: false, error: detail }, response.status || 502);
+      }
+      return json({ ok: true, script, filename: "index.js", deployed: true, message: `index.js برای ${script} جایگزین شد.` });
+    }
+
     // List account Workers
     if (
       url.pathname === "/v1/cloudflare/workers" &&
@@ -751,6 +863,7 @@ export default {
         message: `Secret ${name} deleted from ${script}.`
       });
     }
+
 
     return json({
       ok: false,

@@ -1,0 +1,27 @@
+InWorking — Cloudflare index.js duplicate-route correction
+
+Build-effective files:
+- cloudflare/index.js
+  - Removed the second, duplicate GET /v1/cloudflare/index handler.
+  - Removed the second, duplicate POST /v1/cloudflare/index handler.
+  - Kept one authenticated GET route for downloading the selected Worker's current JavaScript source.
+  - Kept one authenticated POST route for replacing the selected Worker's index.js content.
+  - Improved GET response parsing to support both direct JavaScript responses and multipart responses.
+  - Uses Cloudflare's content-only endpoints: GET /content/v2 and PUT /content. The PUT content endpoint is documented by Cloudflare as replacing script content without changing Worker configuration/metadata, including existing bindings.
+
+- app/src/java/MainActivity.kt
+  - Preserved the existing Download index.js and Upload & Replace index.js buttons and their Worker selection / Save As / file picker / Deploy confirmation flows.
+  - No Kotlin source changes were required for this correction.
+
+Preserved:
+- Existing Worker AI chat and image-analysis routes.
+- Existing Worker secrets-management routes and protected-secret checks.
+- Existing APP_ACCESS_TOKEN authentication behavior.
+- Existing CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID configuration model.
+- Android Google sign-in implementation.
+
+Validation:
+- Node.js syntax check for cloudflare/index.js: PASSED.
+- ZIP archive integrity: checked after packaging.
+- Android Gradle build: NOT run (Gradle build environment unavailable here).
+- Live Cloudflare download/deploy test: NOT run; no Cloudflare credentials or live Worker access were used.
