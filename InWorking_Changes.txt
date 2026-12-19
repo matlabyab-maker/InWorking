@@ -127,3 +127,18 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - The two-row group remains one Hide/Compact sizing target and defaults to 54dp total height.
 - Hourly/regular news ticker stop control now also pauses/resumes the broadcaster ticker.
 - App version advanced to 5.53 (versionCode 74).
+
+
+[2026-12-20] Google sign-in download-dialog isolation
+- Google account, password, challenge, verification, and OAuth endpoints are now excluded from download handling.
+- POST form submissions are never intercepted as downloads.
+- Authentication responses received by DownloadListener no longer open the download dialog or recovery dialog.
+- Ordinary main-frame HTTP(S) link taps retain the existing download-dialog behavior.
+
+
+[2026-12-20] Fix: broadcaster and existing economy ticker are separate visible rows
+- Removed the shared parent container that could be reduced to 27dp and clip the second row.
+- Added two independent full-width 27dp horizontal rows: broadcaster ticker and the previous learning/economy ticker.
+- Added independent Hide, sizing, and Compact controls for each row.
+- Added a one-time preference migration to restore both rows to 27dp on upgraded installations.
+- Both rows are hidden while the keyboard is open and restored when it closes.

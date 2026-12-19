@@ -119,6 +119,7 @@ class MainActivity : Activity() {
     private var imeVisibleForLayout = false
     private lateinit var homeControlStrip: LinearLayout
     private lateinit var homeLearningBar: LinearLayout
+    private lateinit var homeMediaBar: LinearLayout
     private lateinit var homeNewsFrame: FrameLayout
     private val homeNewsRows = mutableListOf<LinearLayout>()
     private val homeNewsSeparators = mutableListOf<View>()
@@ -527,13 +528,13 @@ class MainActivity : Activity() {
             setPadding(dp(4), 0, dp(4), 0)
         }
         mediaBar.addView(mediaTickerText, LinearLayout.LayoutParams(0, -1, 1f))
-        val learningAndMediaRows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(mediaBar, LinearLayout.LayoutParams(-1, dp(27)))
-            addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
-        }
-        homeLearningBar = learningAndMediaRows
-        root.addView(learningAndMediaRows, LinearLayout.LayoutParams(-1, dp(54)))
+        // Keep broadcaster subtitles and the existing learning/economy ticker as
+        // two independent full-width horizontal rows. A previous shared 27dp
+        // container height clipped the second row on upgraded installations.
+        homeMediaBar = mediaBar
+        homeLearningBar = learningBar
+        root.addView(mediaBar, LinearLayout.LayoutParams(-1, dp(27)))
+        root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(27)))
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -591,9 +592,12 @@ class MainActivity : Activity() {
         newsPanel.setPadding(dp(1), 0, dp(68), 0)
         root.addView(newsFrame, LinearLayout.LayoutParams(-1, dp(61)))
         homeRootView = root
-        if (!prefs.getBoolean("home_learning_media_split_v1", false)) {
-            prefs.edit().putInt("home_learning_height", 54)
-                .putBoolean("home_learning_media_split_v1", true).apply()
+        if (!prefs.getBoolean("home_media_learning_independent_rows_v2", false)) {
+            prefs.edit()
+                .putInt("home_media_height", 27)
+                .putInt("home_learning_height", 27)
+                .putBoolean("home_media_learning_independent_rows_v2", true)
+                .apply()
         }
         // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
         if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
@@ -669,6 +673,9 @@ class MainActivity : Activity() {
                 }
                 if (::homeLearningBar.isInitialized) {
                     homeLearningBar.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
+                }
+                if (::homeMediaBar.isInitialized) {
+                    homeMediaBar.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
                 }
                 if (::homeNewsFrame.isInitialized) {
                     homeNewsFrame.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
@@ -823,13 +830,12 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?): Boolean {
                 val uri=r?.url ?: return false
                 if (uri.scheme == "http" || uri.scheme == "https") {
-                    // ناوبری عادی (از جمله گزینه Google در پنجره حساب) باید در WebView ادامه یابد.
-                    // لمس هر پیوند به‌تنهایی نشانه دانلود نیست؛ فقط پسوندهای شناخته‌شده
-                    // یا رویداد واقعی DownloadListener باید پنجره دانلود را باز کنند.
+                    // Never treat sign-in form submissions or account/OAuth navigation as downloads.
+                    // In particular, Google password and verification steps must remain inside WebView.
                     if (isAuthenticationUrl(uri.toString())) return false
+                    if (r.method.equals("POST", ignoreCase = true)) return false
                     if (r.isForMainFrame) {
-                        // The requested link-tap workflow: open the app's download dialog
-                        // for a tapped HTTP(S) link, including links without a file extension.
+                        // Keep the requested download-dialog behavior for ordinary tapped links.
                         showDownloadDialog(uri.toString(), web.settings.userAgentString, null, null, web)
                         return true
                     }
@@ -899,9 +905,8 @@ class MainActivity : Activity() {
         }
         web.setDownloadListener { u, agent, disposition, mime, _ ->
             if (isAuthenticationUrl(u)) {
-                // برخی پاسخ‌های OAuth با MIME عمومی یا نامی مانند login_with.bin
-                // به‌صورت attachment می‌آیند؛ این پاسخ‌ها فایل دانلودی کاربر نیستند.
-                showAuthenticationRecoveryDialog(web)
+                // Authentication responses are not user downloads. Keep the sign-in page active.
+                updateProjectReport("Google / account authentication: download dialog suppressed")
             } else if (u.startsWith("blob:") || u.startsWith("data:")) {
                 web.evaluateJavascript("window.SBBDownloadFromUrl && window.SBBDownloadFromUrl(${org.json.JSONObject.quote(u)}, ${org.json.JSONObject.quote(URLUtil.guessFileName(u, disposition, mime))}, ${org.json.JSONObject.quote(mime ?: "application/octet-stream")})", null)
             } else showDownloadDialog(u, agent, disposition, mime, web)
@@ -1841,17 +1846,38 @@ class MainActivity : Activity() {
 
     private fun isAuthenticationUrl(rawUrl: String): Boolean {
         val uri = try { Uri.parse(rawUrl) } catch (_: Exception) { return false }
-        val hostName = uri.host?.lowercase(java.util.Locale.ROOT).orEmpty()
+        val hostName = uri.host?.lowercase(java.util.Locale.ROOT).orEmpty().trimEnd('.')
         val path = (uri.path ?: "").lowercase(java.util.Locale.ROOT)
         val query = (uri.encodedQuery ?: "").lowercase(java.util.Locale.ROOT)
-        val authHosts = hostName == "accounts.google.com" ||
+
+        // Dedicated Google account and OAuth hosts are authentication traffic on every path,
+        // including newer /v3/signin/challenge/* password and verification endpoints.
+        val dedicatedGoogleAuthHost = hostName == "accounts.google.com" ||
+            hostName == "myaccount.google.com" ||
+            hostName == "signin.google.com" ||
             hostName == "oauth2.googleapis.com" ||
-            hostName == "auth.openai.com" ||
+            hostName == "securetoken.googleapis.com" ||
+            hostName == "identitytoolkit.googleapis.com"
+        if (dedicatedGoogleAuthHost) return true
+
+        val googleAuthPath = path.contains("/signin") || path.contains("/sign-in") ||
+            path.contains("/servicelogin") || path.contains("/service-login") ||
+            path.contains("/challenge/") || path.endsWith("/challenge") ||
+            path.contains("/oauth") || path.contains("/authorize") ||
+            path.contains("/consent") || path.contains("/account/chooser") ||
+            path.contains("/accounts/") || path.contains("/identity/") ||
+            path.contains("/verification") || path.contains("/password")
+        val isGoogleDomain = hostName == "google.com" || hostName.endsWith(".google.com")
+        if (isGoogleDomain && (googleAuthPath || query.contains("servicelogin") ||
+                query.contains("flowname=") || query.contains("flowentry=") ||
+                query.contains("oauth") || query.contains("client_id=") ||
+                query.contains("redirect_uri="))) return true
+
+        // Keep other known OAuth/login journeys out of the download handler as well.
+        val authHosts = hostName == "auth.openai.com" ||
             hostName == "login.openai.com" ||
-            hostName == "chatgpt.com" ||
-            hostName.endsWith(".chatgpt.com") ||
-            hostName == "openai.com" ||
-            hostName.endsWith(".openai.com")
+            hostName == "chatgpt.com" || hostName.endsWith(".chatgpt.com") ||
+            hostName == "openai.com" || hostName.endsWith(".openai.com")
         if (!authHosts) return false
         return path.contains("/auth/") || path.contains("/oauth") ||
             path.contains("/signin") || path.contains("/sign-in") ||
@@ -2452,7 +2478,7 @@ class MainActivity : Activity() {
     private fun compactBaseHeight(key: String, view: View): Int {
         val defaults = mapOf(
             "top" to 50, "report" to 20, "tabs" to 45, "progress" to 8,
-            "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17,
+            "media" to 27, "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17,
             "bottom" to 70
         )
         val fallback = defaults[key] ?: ((view.layoutParams?.height ?: dp(40)) / resources.displayMetrics.density).toInt()
@@ -5562,7 +5588,8 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeVisibilityTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow))
         if (::homeTabsRow.isInitialized) targets.add(HomeVisibilityTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow))
         if (::progressTrack.isInitialized) targets.add(HomeVisibilityTarget("progress", "نوار پیشرفت بارگذاری صفحه", progressTrack))
-        if (::homeLearningBar.isInitialized) targets.add(HomeVisibilityTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar))
+        if (::homeMediaBar.isInitialized) targets.add(HomeVisibilityTarget("media", "زیرنویس شبکه‌ها: افغانستان اینترنشنال، ایران اینترنشنال، BBC فارسی و صدای آمریکا", homeMediaBar))
+        if (::homeLearningBar.isInitialized) targets.add(HomeVisibilityTarget("learning", "اخبار قبلی آموزش و اقتصاد", homeLearningBar))
         if (homeNewsRows.size == 4) {
             targets.add(HomeVisibilityTarget("news0", "خبر آبی اول: هواشناسی، زلزله، بازار", homeNewsRows[0]))
             targets.add(HomeVisibilityTarget("news1", "خبر آبی دوم: سیاست، جهان، آسیا", homeNewsRows[1]))
@@ -5643,7 +5670,8 @@ class MainActivity : Activity() {
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
-        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "دو ردیف شبکه‌ها و آموزش/اقتصاد", homeLearningBar, 54, 11))
+        if (::homeMediaBar.isInitialized) targets.add(HomeSizingTarget("media", "ردیف زیرنویس شبکه‌های خبری", homeMediaBar, 27, 11))
+        if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "ردیف اخبار قبلی آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
             targets.add(HomeSizingTarget("news0", "نوار خبر آبی اول", homeNewsRows[0], 14, 13))
             targets.add(HomeSizingTarget("news1", "نوار خبر آبی دوم", homeNewsRows[1], 14, 13))
