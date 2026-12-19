@@ -58,3 +58,8 @@ The permanent report strip under the address row has been removed from the visib
 ## Version 5.46 - Keyboard visibility
 
 The main Activity uses Android `adjustResize` so the WebView viewport can shrink above the keyboard instead of being obscured. While the keyboard is visible, the app temporarily hides its lower Text Size/Compact/scroll/Full Screen strip and the learning/news ticker area to reserve space for the ChatGPT composer and the app's Send button. These rows return when the keyboard closes. The focused text input is also scrolled into the visible WebView area.
+
+
+## Version 5.47 - Send toolbar remains visible with keyboard
+
+Some Android fullscreen windows do not consistently apply `adjustResize`. InWorking now calculates the visible viewport above the IME and explicitly reduces the WebView host height, reserving space for all visible fixed rows. This keeps the bottom toolbar, including Send, immediately above the keyboard. The host returns to its normal weighted height when the keyboard closes.

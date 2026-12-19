@@ -591,14 +591,17 @@ class MainActivity : Activity() {
         applySavedHomeVisibility()
         applyCompactRows()
         setContentView(root)
-        // When the keyboard opens, reclaim the lower ticker/control area so the
-        // ChatGPT composer and the app's Send button remain in the visible area.
+        // Keyboard-aware layout: fullscreen windows on some Android versions do
+        // not reliably resize for IME. Explicitly resize the WebView host so the
+        // app's Send toolbar is always positioned immediately above the keyboard.
         root.viewTreeObserver.addOnGlobalLayoutListener {
             val visibleFrame = android.graphics.Rect()
             root.getWindowVisibleDisplayFrame(visibleFrame)
-            val fullHeight = root.rootView.height
-            val keyboardHeight = (fullHeight - visibleFrame.bottom).coerceAtLeast(0)
+            val screenHeight = root.rootView.height
+            val keyboardHeight = (screenHeight - visibleFrame.bottom).coerceAtLeast(0)
             val keyboardNowVisible = keyboardHeight > dp(140)
+
+            val keyboardJustOpened = keyboardNowVisible && !imeVisibleForLayout
             if (keyboardNowVisible != imeVisibleForLayout) {
                 imeVisibleForLayout = keyboardNowVisible
                 if (::homeControlStrip.isInitialized) {
@@ -610,12 +613,40 @@ class MainActivity : Activity() {
                 if (::homeNewsFrame.isInitialized) {
                     homeNewsFrame.visibility = if (keyboardNowVisible) View.GONE else View.VISIBLE
                 }
-                if (keyboardNowVisible) {
-                    // Nudge the focused composer into the resized WebView viewport.
+            }
+
+            if (keyboardNowVisible && ::host.isInitialized) {
+                val rootLocation = IntArray(2)
+                root.getLocationOnScreen(rootLocation)
+                val availableHeight = (visibleFrame.bottom - rootLocation[1]).coerceAtLeast(0)
+                // All visible fixed-height rows except the WebView host, including
+                // the 70dp toolbar containing Send, must fit above the IME.
+                var fixedHeight = 0
+                for (index in 0 until root.childCount) {
+                    val child = root.getChildAt(index)
+                    if (child !== host && child.visibility != View.GONE) {
+                        fixedHeight += child.measuredHeight
+                    }
+                }
+                val hostHeight = (availableHeight - fixedHeight).coerceAtLeast(dp(80))
+                val params = host.layoutParams as LinearLayout.LayoutParams
+                if (params.height != hostHeight || params.weight != 0f) {
+                    params.height = hostHeight
+                    params.weight = 0f
+                    host.layoutParams = params
+                }
+                if (keyboardJustOpened) {
                     current()?.evaluateJavascript(
-                        """(()=>{const a=document.activeElement;if(a&&(/^(TEXTAREA|INPUT)$/.test(a.tagName)||a.isContentEditable)){a.scrollIntoView({block:'center',inline:'nearest'});}})()""",
+                        """(()=>{const a=document.activeElement;if(a&&(/^(TEXTAREA|INPUT)$/.test(a.tagName)||a.isContentEditable)){a.scrollIntoView({block:'nearest',inline:'nearest'});}})()""",
                         null
                     )
+                }
+            } else if (!keyboardNowVisible && ::host.isInitialized) {
+                val params = host.layoutParams as LinearLayout.LayoutParams
+                if (params.height != 0 || params.weight != 1f) {
+                    params.height = 0
+                    params.weight = 1f
+                    host.layoutParams = params
                 }
             }
         }

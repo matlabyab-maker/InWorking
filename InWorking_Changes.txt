@@ -61,3 +61,12 @@ Version 5.46 - Keyboard and composer visibility
 - When the keyboard closes, the hidden control/ticker rows are restored.
 - On keyboard appearance, the focused input/composer is nudged into the visible WebView viewport.
 - Build/device validation has not been run in this environment.
+
+Version 5.47 - Keep the Send toolbar above the Android keyboard
+
+- Corrected the keyboard layout strategy for fullscreen windows where adjustResize may not shrink the app content.
+- While the IME is open, the WebView host is explicitly resized using the visible display frame and the measured height of the visible fixed rows.
+- The bottom toolbar containing the app's Send button is included in the fixed-height calculation and remains visible directly above the keyboard.
+- Lower control, learning and news rows are temporarily hidden while typing and restored when the keyboard closes.
+- The WebView host returns to weighted full-height layout after the keyboard closes.
+- Device/Gradle build test not run in this environment.
