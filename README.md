@@ -78,3 +78,8 @@ The Send toolbar container is now 64dp high, matching its 64dp buttons exactly. 
 ## Version 5.50 - Compact controls remain visible while typing
 
 The control strip containing Text Size, Compact Row, Fine Compact, page scroll and Full Screen remains visible when the Android keyboard opens. Only the learning/news ticker rows are hidden temporarily to make room. The keyboard-aware WebView sizing continues to reserve space for the Send toolbar.
+
+
+## Version 5.51 - Files picker regression
+
+The Files toolbar action no longer clicks any menu item or anchor whose label contains “Files”. It invokes the site's actual non-image file input directly, avoiding navigation to a link. If the file input is created dynamically, it opens the attachment popover only through a genuine button, then locates the file input. Image-only and camera-capture inputs remain excluded.

@@ -97,3 +97,12 @@ Version 5.50 - Keep Compact Row controls visible while typing
 - The Send toolbar remains reserved above the keyboard by the keyboard-aware layout calculation.
 - The control strip returns to its normal layout state automatically; no new preference is required.
 - Build/device test not run in this environment.
+
+Version 5.51 - Files button opens the actual file picker, not a site link
+
+- Removed logic that clicked visible menu entries labelled Files, which could be anchors/navigation links.
+- The Files action now directly invokes the site's real non-image `input[type=file]`.
+- Image-only and camera-capture inputs remain excluded to keep Files separate from Photos.
+- If the site creates the file input only after opening its attachment popover, only a genuine HTML button is used to open that popover; anchors and menu links are never clicked.
+- If no file input is found, the action reports failure instead of navigating to a link.
+- Build and live site picker test not run in this environment.

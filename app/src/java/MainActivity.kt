@@ -372,37 +372,37 @@ class MainActivity : Activity() {
         )
         // Setup is the leftmost button in the bottom toolbar.
         bottom.addView(button("Setup", 13f, Color.rgb(255,183,115)) { setup() },
-            LinearLayout.LayoutParams(0, dp(64), 0.72f))
+            LinearLayout.LayoutParams(0, dp(60), 0.72f))
         items.forEachIndexed { i, item ->
             // Favorites and History are now in the upper toolbar; keep their actions there only.
             if (item.first != "Favorites" && item.first != "History") {
                 bottom.addView(
                     button(item.first, if(i==0||i==1) 10f else 14f, if(i%2==0) Color.rgb(255,247,208) else Color.rgb(255,239,180), item.second),
-                    LinearLayout.LayoutParams(0, dp(64), 0.78f)
+                    LinearLayout.LayoutParams(0, dp(60), 0.78f)
                 )
             }
             if (i == 1) {
                 // Go remains a navigation button and never displays download status.
                 goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
-                bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(64), 0.82f))
+                bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(60), 0.82f))
             }
         }
-        bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(64)))
+        bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(60)))
         bottom.addView(
             button("Save Page", 10f, Color.rgb(255,183,115)) { savePage() },
-            LinearLayout.LayoutParams(0, dp(64), 0.82f)
+            LinearLayout.LayoutParams(0, dp(60), 0.82f)
         )
         bottom.addView(
             button("Cloudflare", 12f, Color.rgb(255,196,125)) { showCloudflareHub() },
-            LinearLayout.LayoutParams(0, dp(64), 1.00f)
+            LinearLayout.LayoutParams(0, dp(60), 1.00f)
         )
         bottom.addView(
             button("Cloudflare Answer", 10f, Color.rgb(255,224,170)) { showAiAssistant() },
-            LinearLayout.LayoutParams(0, dp(64), 1.18f)
+            LinearLayout.LayoutParams(0, dp(60), 1.18f)
         )
         bottom.addView(
             button("Send",24f,Color.rgb(255,247,208)) { pageSend() },
-            LinearLayout.LayoutParams(dp(110),dp(64))
+            LinearLayout.LayoutParams(dp(110),dp(60))
         )
         homeControlStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -457,7 +457,7 @@ class MainActivity : Activity() {
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(60)))
         // Orange learning / economy ticker sits directly above three equal news rows.
         val learningBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -580,6 +580,12 @@ class MainActivity : Activity() {
             prefs.edit()
                 .putInt("home_bottom_height", 64)
                 .putBoolean("home_bottom_row_match_buttons_v549_applied", true)
+                .apply()
+        }
+        if (!prefs.getBoolean("home_bottom_row_60dp_v552_applied", false)) {
+            prefs.edit()
+                .putInt("home_bottom_height", 60)
+                .putBoolean("home_bottom_row_60dp_v552_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_layout_compact_20261219_applied", false)) {
@@ -1705,94 +1711,69 @@ class MainActivity : Activity() {
 
     private fun pageFile() {
         val web = current() ?: return
-        // The Files toolbar action must select a document/file, never the
-        // image-only input used by the site's Photos/Camera attachment option.
         val script = """(function(){
-          const visible = e => !!(e && !e.disabled &&
-            getComputedStyle(e).visibility !== 'hidden' &&
-            getComputedStyle(e).display !== 'none');
-          const label = e => [
-            e.innerText, e.getAttribute('aria-label'), e.getAttribute('data-testid'),
-            e.getAttribute('title'), e.getAttribute('data-tooltip')
-          ].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
-
-          const isImageOnlyInput = e => {
+          const isImageOnly = e => {
             const accept = (e.getAttribute('accept') || '').toLowerCase().replace(/\s/g,'');
-            const capture = e.hasAttribute('capture');
-            const tokens = accept.split(',').filter(Boolean);
-            // Never activate image-only or camera-capture inputs from Files.
-            if (capture) return true;
-            if (tokens.length && tokens.every(t =>
-              t.startsWith('image/') || t === '.jpg' || t === '.jpeg' ||
-              t === '.png' || t === '.gif' || t === '.webp' || t === '.heic'
-            )) return true;
-            return false;
+            if (e.hasAttribute('capture')) return true;
+            const types = accept.split(',').filter(Boolean);
+            return types.length > 0 && types.every(t =>
+              t.startsWith('image/') ||
+              ['.jpg','.jpeg','.png','.gif','.webp','.heic','.bmp','.avif'].includes(t)
+            );
           };
-          const fileInputs = () => Array.from(document.querySelectorAll('input[type="file"]'))
-            .filter(e => !e.disabled && !isImageOnlyInput(e));
-          const fire = e => {
-            if (!e) return false;
-            try { e.focus(); e.click(); return true; } catch (_) { return false; }
-          };
-          const controls = () => Array.from(document.querySelectorAll(
-            'button,[role="button"],[role="menuitem"],[role="option"]'
-          )).filter(visible);
-          const isFileChoice = e => {
-            const t = label(e);
-            if (!t || /(photo|photos|image|camera|gallery|عکس|تصویر|دوربین|گالری)/i.test(t)) return false;
-            return /^(file|files|upload file|upload files|file upload|choose file|browse files|add files|upload from computer|choose files|فایل|فایل‌ها|بارگذاری فایل|آپلود فایل|انتخاب فایل)$/.test(t) ||
-              (/(^|\b)(file|files)(\b|$)/.test(t) && !/(photo|image|camera|gallery)/.test(t));
-          };
-
-          // If the attachment menu is already open, choose its explicit Files item.
-          let entries = controls();
-          let fileChoice = entries.find(isFileChoice);
-          if (fileChoice) { fire(fileChoice); return true; }
-
-          // Open the attachment menu first. This avoids accidentally selecting
-          // the first hidden input, which on some site versions is Photos-only.
-          const plus = entries.find(e =>
-            /composer-plus-btn|attach files|add files|attachment|attach|open.*(menu|attach)|(^|\W)(plus|add)(\W|$)|پیوست|افزودن/.test(label(e))
-          );
-          if (plus) {
-            fire(plus);
-            let tries = 0;
-            const seek = () => {
-              const menuEntries = controls();
-              const choice = menuEntries.find(isFileChoice);
-              if (choice) { fire(choice); return; }
-              const candidates = fileInputs();
-              // Prefer explicit document accept filters over generic inputs.
-              const preferred = candidates.find(e => {
-                const a = (e.getAttribute('accept') || '').toLowerCase();
-                return a && !a.includes('*/*') && !a.includes('image/');
-              });
-              const generic = candidates.find(e => !(e.getAttribute('accept') || '').toLowerCase().includes('image/'));
-              if (preferred || generic) { fire(preferred || generic); return; }
-              tries++;
-              if (tries < 20) setTimeout(seek, 250);
-            };
-            setTimeout(seek, 120);
+          const inputs = () => Array.from(document.querySelectorAll('input[type="file"]'))
+            .filter(e => !e.disabled && !isImageOnly(e));
+          const openInput = () => {
+            const all = inputs();
+            if (!all.length) return false;
+            // Prefer a document-capable input; otherwise use a generic non-image input.
+            const preferred = all.find(e => {
+              const a = (e.getAttribute('accept') || '').toLowerCase();
+              return a && !a.includes('image/') && !a.includes('*/*');
+            });
+            const target = preferred || all.find(e => {
+              const a = (e.getAttribute('accept') || '').toLowerCase();
+              return !a || a.includes('*/*') || !a.includes('image/');
+            });
+            if (!target) return false;
+            target.click();
             return true;
-          }
+          };
 
-          // Fallback only to a non-image file input. Never fall back to Photos.
-          const candidates = fileInputs();
-          const preferred = candidates.find(e => {
-            const a = (e.getAttribute('accept') || '').toLowerCase();
-            return a && !a.includes('*/*') && !a.includes('image/');
+          // Directly invoke the site's real file input. Do not click menu
+          // entries or anchors named "Files": some are navigation links.
+          if (openInput()) return true;
+
+          // If the site creates its input only after opening the attachment
+          // popover, click only a genuine button (never an anchor/link).
+          const buttons = Array.from(document.querySelectorAll('button'))
+            .filter(b => !b.disabled && b.getClientRects().length);
+          const opener = buttons.find(b => {
+            const t = [
+              b.innerText, b.getAttribute('aria-label'), b.getAttribute('title'),
+              b.getAttribute('data-testid')
+            ].join(' ').toLowerCase();
+            return /attach|attachment|add files|composer-plus-btn|پیوست|افزودن/.test(t);
           });
-          const generic = candidates.find(e => !(e.getAttribute('accept') || '').toLowerCase().includes('image/'));
-          if (preferred || generic) return fire(preferred || generic);
-          return false;
+          if (!opener) return false;
+          opener.click();
+
+          let attempt = 0;
+          const poll = () => {
+            if (openInput()) return;
+            attempt++;
+            if (attempt < 20) setTimeout(poll, 200);
+          };
+          setTimeout(poll, 100);
+          return true;
         })()""".trimIndent()
         web.evaluateJavascript(script) { result ->
             if (result == "false") {
-                toast("گزینه فایل سایت پیدا نشد. منوی پیوست را بررسی کنید؛ گزینه عکس عمداً انتخاب نمی‌شود.")
-                updateProjectReport("Files: گزینه مخصوص فایل در سایت پیدا نشد")
+                toast("ورودی انتخاب فایل سایت پیدا نشد؛ هیچ لینکی باز نشد.")
+                updateProjectReport("Files: ورودی واقعی انتخاب فایل پیدا نشد")
             } else {
-                toast("در حال باز کردن انتخاب فایل‌های سایت…")
-                updateProjectReport("Files: انتخاب فایل در سایت درخواست شد")
+                toast("در حال باز کردن مخزن انتخاب فایل…")
+                updateProjectReport("Files: مخزن انتخاب فایل سایت باز شد")
             }
         }
     }
