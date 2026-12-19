@@ -583,7 +583,8 @@ export default {
         return json({ ok: false, error: "CLOUDFLARE_ACCOUNT_ID و CLOUDFLARE_API_TOKEN در Worker تنظیم نشده‌اند." }, 503);
       }
 
-      const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/workers/scripts/${encodeURIComponent(script)}/content/v2`;
+      // Current non-deprecated endpoint returns the raw Worker source.
+      const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/workers/scripts/${encodeURIComponent(script)}`;
       const response = await fetch(apiUrl, {
         headers: { "Authorization": `Bearer ${env.CLOUDFLARE_API_TOKEN}` }
       });
@@ -687,23 +688,41 @@ export default {
       url.pathname === "/v1/cloudflare/workers" &&
       request.method === "GET"
     ) {
-      const api = await cloudflareApi(
-        env,
-        `/accounts/${encodeURIComponent(
-          env.CLOUDFLARE_ACCOUNT_ID || ""
-        )}/workers/scripts`
-      );
+      if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_API_TOKEN) {
+        return json({
+          ok: false,
+          error: "مدیریت حساب فعال نیست. در Settings > Variables and Secrets همین Worker، مقدار CLOUDFLARE_ACCOUNT_ID را به‌صورت Variable و CLOUDFLARE_API_TOKEN را به‌صورت Secret ثبت و سپس Deploy کنید. توکن باید دسترسی Workers Scripts Read داشته باشد."
+        }, 503);
+      }
 
-      if (!api.ok) return apiError(api);
+      // Use the current Workers API endpoint. The legacy scripts endpoint is
+      // deprecated, and the current response separates UUID (id) from name.
+      const allWorkers = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const api = await cloudflareApi(
+          env,
+          `/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/workers/workers?per_page=100&page=${page}`
+        );
+        if (!api.ok) return apiError(api);
+        const pageWorkers = Array.isArray(api.data.result) ? api.data.result : [];
+        allWorkers.push(...pageWorkers);
+        totalPages = Math.max(1, Number(api.data.result_info?.total_pages || 1));
+        page += 1;
+      } while (page <= totalPages && page <= 50);
 
-      const workers = (api.data.result || []).map(worker => ({
-        id: worker.id,
-        modified_on: worker.modified_on || ""
-      }));
+      const workers = allWorkers.map(worker => ({
+        // Existing app actions require the script name, not the UUID.
+        id: worker.name || worker.id || "",
+        worker_id: worker.id || "",
+        modified_on: worker.updated_on || worker.deployed_on || worker.created_on || ""
+      })).filter(worker => worker.id);
 
       return json({
         ok: true,
-        workers
+        workers,
+        count: workers.length
       });
     }
 

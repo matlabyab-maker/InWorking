@@ -25,3 +25,11 @@ Validation:
 - ZIP archive integrity: checked after packaging.
 - Android Gradle build: NOT run (Gradle build environment unavailable here).
 - Live Cloudflare download/deploy test: NOT run; no Cloudflare credentials or live Worker access were used.
+
+
+Cloudflare API repair — 2026-12-19
+- Worker list now uses the current GET /accounts/{account_id}/workers/workers endpoint, with pagination (up to 50 pages).
+- Worker names are returned to the Android app as the action key; Cloudflare UUIDs are kept separately. This prevents using the UUID in script-name API paths.
+- Download index.js now uses the current raw GET /accounts/{account_id}/workers/scripts/{script_name} endpoint instead of deprecated content/v2.
+- Missing management credentials now show exact Variable/Secret names and the required Workers Scripts Read permission.
+- Save/download does not modify the deployed Worker.
