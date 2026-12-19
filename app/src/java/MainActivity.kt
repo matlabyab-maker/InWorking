@@ -311,14 +311,14 @@ class MainActivity : Activity() {
         }
         projectReportRow.addView(buildStatusBadge, LinearLayout.LayoutParams(dp(76), -1))
         homeProjectReportRow = projectReportRow
-        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(20)))
+        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(17)))
         projectReportRow.setOnLongClickListener { showProjectReportHistory(); true }
         projectReportHandler.postDelayed(projectReportCycleTask, 4500L)
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
         tabsButton.setOnLongClickListener { showTabs(); true }
-        row.addView(tabsButton, weight(.72f,39))
+        row.addView(tabsButton, weight(.72f,52))
         tabsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = true
             isFillViewport = false
@@ -329,12 +329,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         tabsScroll.addView(tabsStrip, android.widget.FrameLayout.LayoutParams(-2, -1))
-        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(39),3f))
-        row.addView(button("BACK",17f,Color.rgb(255,132,0)) { back() }, weight(.66f,39))
+        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(42),3f))
+        row.addView(button("BACK",17f,Color.rgb(255,132,0)) { back() }, weight(.66f,45))
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
-        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,39))
+        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,45))
         homeTabsRow = row
-        root.addView(row, LinearLayout.LayoutParams(-1,dp(39)))
+        root.addView(row, LinearLayout.LayoutParams(-1,dp(42)))
 
         // Page-loading indicator with a passenger-airplane marker at the live progress edge.
         progressTrack = FrameLayout(this)
@@ -410,7 +410,19 @@ class MainActivity : Activity() {
         compactRowsButton = button("Compact Rows", 10f, Color.rgb(225,239,220)) {
             showHomeCompactSettings()
         }
-        homeControlStrip.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 1f))
+        compactRowsButton.text = "Compact Row"
+        compactRowsButton.textSize = 9f
+        compactRowsButton.isSingleLine = true
+        compactRowsButton.ellipsize = android.text.TextUtils.TruncateAt.END
+        homeControlStrip.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 0.9f))
+        homeControlStrip.addView(
+            button("Fine Compact", 9f, Color.rgb(225,239,220)) { showFineCompactSettings() }.apply {
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                contentDescription = "Fine Compact: adjust selected row heights from 0 to 100"
+            },
+            LinearLayout.LayoutParams(0, -1, 1.1f)
+        )
         homeControlStrip.addView(
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
@@ -431,7 +443,7 @@ class MainActivity : Activity() {
             button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(31)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(28)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
@@ -1504,7 +1516,7 @@ class MainActivity : Activity() {
                 } else toast("حداقل یک تب باید باز بماند")
                 true
             }
-            tabsStrip.addView(tabButton, LinearLayout.LayoutParams(dp(116), dp(41)).apply {
+            tabsStrip.addView(tabButton, LinearLayout.LayoutParams(dp(116), dp(44)).apply {
                 setMargins(dp(2), dp(3), dp(2), dp(3))
             })
         }
@@ -2005,9 +2017,9 @@ class MainActivity : Activity() {
     }
     private fun savePage(){
         val w=current()?:return
-        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)","Full webpage image (.jpg)")
-        val extensions=arrayOf("html","txt","pdf","jpg")
-        val mimes=arrayOf("text/html","text/plain","application/pdf","image/jpeg")
+        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)")
+        val extensions=arrayOf("html","txt","pdf")
+        val mimes=arrayOf("text/html","text/plain","application/pdf")
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
         AlertDialog.Builder(this).setTitle("Save Page — انتخاب فرمت")
             .setItems(formats){_,which->
@@ -2022,64 +2034,6 @@ class MainActivity : Activity() {
                 }
             }.setNegativeButton("لغو",null).show()
     }
-    private fun captureFullPageJpg(web: WebView, uri: Uri) {
-        if (web.width <= 0 || web.height <= 0) { toast("صفحه برای تصویربرداری آماده نیست"); return }
-        val oldX = web.scrollX
-        val oldY = web.scrollY
-        web.evaluateJavascript("(function(){return JSON.stringify({height:Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0),width:window.innerWidth});})()") { raw ->
-            try {
-                val jsonText = org.json.JSONTokener(raw ?: "null").nextValue()?.toString().orEmpty()
-                val info = org.json.JSONObject(jsonText)
-                val scale = web.scale.coerceAtLeast(0.5f)
-                val totalHeight = (info.optDouble("height", 0.0) * scale).toInt().coerceAtLeast(web.height)
-                val outputWidth = web.width
-                val downScale = minOf(1f, 18000f / totalHeight.toFloat())
-                val finalWidth = (outputWidth * downScale).toInt().coerceAtLeast(1)
-                val finalHeight = (totalHeight * downScale).toInt().coerceAtLeast(1)
-                if (downScale < 1f) toast("برای حفظ تمام صفحه، اندازه تصویر متناسب با طول آن کوچک شد")
-                val full = android.graphics.Bitmap.createBitmap(finalWidth, finalHeight, android.graphics.Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(full)
-                val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-                val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                val maxScrollPx = (totalHeight - web.height).coerceAtLeast(0)
-                var offset = 0
-                fun captureNext() {
-                    if (offset > maxScrollPx) {
-                        try {
-                            contentResolver.openOutputStream(uri)?.use { stream ->
-                                if (!full.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, stream)) throw IllegalStateException("تبدیل JPG ناموفق بود")
-                            } ?: throw IllegalStateException("فایل مقصد باز نشد")
-                            toast("تصویر کامل صفحه ذخیره شد")
-                        } catch (e: Exception) { toast("ذخیره JPG ناموفق بود: ${e.message}") }
-                        finally { full.recycle(); web.scrollTo(oldX, oldY) }
-                        return
-                    }
-                    val targetPx = offset.coerceAtMost(maxScrollPx)
-                    val cssY = (targetPx / scale).toInt()
-                    web.evaluateJavascript("window.scrollTo(0,$cssY);true") {
-                        handler.postDelayed({
-                            try {
-                                val tile = android.graphics.Bitmap.createBitmap(outputWidth, web.height, android.graphics.Bitmap.Config.ARGB_8888)
-                                web.draw(android.graphics.Canvas(tile))
-                                val copyHeight = minOf(tile.height, totalHeight - targetPx)
-                                val dstTop = (targetPx * downScale).toInt()
-                                val dstBottom = minOf(finalHeight, ((targetPx + copyHeight) * downScale).toInt())
-                                canvas.drawBitmap(tile, null, android.graphics.Rect(0, dstTop, finalWidth, dstBottom), paint)
-                                tile.recycle()
-                                offset = if (targetPx >= maxScrollPx) totalHeight + 1 else targetPx + tile.height
-                                captureNext()
-                            } catch (e: Exception) {
-                                full.recycle(); web.scrollTo(oldX, oldY)
-                                toast("گرفتن تصویر صفحه ناموفق بود: ${e.message}")
-                            }
-                        }, 140L)
-                    }
-                }
-                captureNext()
-            } catch (e: Exception) { web.scrollTo(oldX, oldY); toast("آماده‌سازی JPG ناموفق بود: ${e.message}") }
-        }
-    }
-
     private fun writePageToUri(item:PendingPageSave,uri:Uri){
         val script = if(item.format=="txt") {
             """(function(){return document.body ? document.body.innerText : document.documentElement.innerText})()"""
@@ -2247,14 +2201,15 @@ class MainActivity : Activity() {
     }
     private fun fullscreen(){ val f=WindowManager.LayoutParams.FLAG_FULLSCREEN;if(window.attributes.flags and f!=0){window.clearFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE}else{window.addFlags(f);window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY} }
 
-    // Compact Row is a selectable row list, parallel to Hide. The Send toolbar and
-    // the fixed Text Size / Compact Rows / Full Screen strip are deliberately excluded.
+    // Compact Row has its own target list. The Send toolbar is included here,
+    // while it remains excluded from Hide so it can always restore hidden rows.
     private fun compactRowKeys(): Set<String> = prefs.getStringSet("home_compact_rows", emptySet())?.toSet() ?: emptySet()
 
     private fun compactBaseHeight(key: String, view: View): Int {
         val defaults = mapOf(
-            "top" to 50, "report" to 20, "tabs" to 39, "progress" to 8,
-            "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17
+            "top" to 50, "report" to 20, "tabs" to 45, "progress" to 8,
+            "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17,
+            "bottom" to 70
         )
         val fallback = defaults[key] ?: ((view.layoutParams?.height ?: dp(40)) / resources.displayMetrics.density).toInt()
         return dp(prefs.getInt("home_${key}_height", fallback).coerceAtLeast(1))
@@ -2262,19 +2217,21 @@ class MainActivity : Activity() {
 
     private fun applyCompactRows() {
         val selected = compactRowKeys()
-        homeVisibilityTargets().forEach { target ->
+        val amount = prefs.getInt("home_fine_compact_percent", 100).coerceIn(0, 100)
+        homeVisibilityTargets(includeSend = true).forEach { target ->
             val lp = target.view.layoutParams ?: return@forEach
             val base = compactBaseHeight(target.key, target.view)
             val compact = target.key in selected
-            lp.height = if (compact) (base / 2).coerceAtLeast(dp(7)) else base
+            // 0 = normal height; 100 = half-height (maximum compact setting).
+            lp.height = if (compact) (base * (100 - amount / 2) / 100).coerceAtLeast(dp(7)) else base
             target.view.layoutParams = lp
             if (target.key.startsWith("news")) {
                 val index = target.key.removePrefix("news").toIntOrNull() ?: -1
                 val ticker = if (index in 0..3) homeNewsRows.getOrNull(index)?.getChildAt(0) as? TextView else null
                 ticker?.let {
                     val normalSize = prefs.getInt("home_${target.key}_font", 14).coerceIn(8, 24)
-                    it.textSize = if (compact) 8f else normalSize.toFloat()
-                    it.includeFontPadding = !compact
+                    it.textSize = if (compact) (normalSize * (100 - amount / 2) / 100f).coerceAtLeast(8f) else normalSize.toFloat()
+                    it.includeFontPadding = !compact || amount == 0
                 }
             }
         }
@@ -2282,8 +2239,44 @@ class MainActivity : Activity() {
         homeRootView.requestLayout()
     }
 
+    private fun showFineCompactSettings() {
+        val selected = compactRowKeys()
+        if (selected.isEmpty()) {
+            toast("ابتدا ردیف‌های موردنظر را در Compact انتخاب کنید")
+            showHomeCompactSettings()
+            return
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(12), dp(22), dp(4))
+        }
+        val valueLabel = TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 16f
+            setTextColor(Color.rgb(30, 55, 75))
+        }
+        val slider = SeekBar(this).apply { max = 100; progress = prefs.getInt("home_fine_compact_percent", 100).coerceIn(0, 100) }
+        fun updateValue(value: Int) {
+            valueLabel.text = "Fine Compact: $value / 100"
+            prefs.edit().putInt("home_fine_compact_percent", value).apply()
+            applyCompactRows()
+        }
+        updateValue(slider.progress)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { updateValue(progress) }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        box.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(32)))
+        box.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
+        AlertDialog.Builder(this).setTitle("Fine Compact | تنظیم دقیق ارتفاع")
+            .setView(box).setPositiveButton("بستن", null)
+            .setNeutralButton("عادی (۰)") { _, _ -> slider.progress = 0 }
+            .show()
+    }
+
     private fun showHomeCompactSettings() {
-        val targets = homeVisibilityTargets()
+        val targets = homeVisibilityTargets(includeSend = true)
         val labels = targets.map { it.title }.toTypedArray()
         val selected = compactRowKeys().toMutableSet()
         val checked = BooleanArray(targets.size) { targets[it].key in selected }
@@ -5204,7 +5197,7 @@ class MainActivity : Activity() {
     // Hide itself is in that toolbar, so the user can always restore hidden sections.
     private data class HomeVisibilityTarget(val key: String, val title: String, val view: View)
 
-    private fun homeVisibilityTargets(): List<HomeVisibilityTarget> {
+    private fun homeVisibilityTargets(includeSend: Boolean = false): List<HomeVisibilityTarget> {
         val targets = mutableListOf<HomeVisibilityTarget>()
         if (::homeTopRow.isInitialized) targets.add(HomeVisibilityTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow))
         if (::homeProjectReportRow.isInitialized) targets.add(HomeVisibilityTarget("report", "نوار گزارش پروژه و Build", homeProjectReportRow))
@@ -5216,6 +5209,9 @@ class MainActivity : Activity() {
             targets.add(HomeVisibilityTarget("news1", "خبر آبی دوم: سیاست، جهان، آسیا", homeNewsRows[1]))
             targets.add(HomeVisibilityTarget("news2", "خبر آبی سوم: سلامت، علم، فرهنگ", homeNewsRows[2]))
             targets.add(HomeVisibilityTarget("news3", "خبر آبی چهارم: چین، ژاپن و شرق آسیا", homeNewsRows[3]))
+        }
+        if (includeSend && ::homeBottomRow.isInitialized) {
+            targets.add(HomeVisibilityTarget("bottom", "ردیف دکمه‌های Send و ابزارهای پایین", homeBottomRow))
         }
         return targets
     }
@@ -5287,7 +5283,7 @@ class MainActivity : Activity() {
         val targets = mutableListOf<HomeSizingTarget>()
         if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 50, 14))
         if (::homeProjectReportRow.isInitialized) targets.add(HomeSizingTarget("report", "نوار گزارش پروژه", homeProjectReportRow, 20, 20))
-        if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 39, 14))
+        if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 70, 14))
         if (::homeLearningBar.isInitialized) targets.add(HomeSizingTarget("learning", "نوار آموزش و اقتصاد", homeLearningBar, 27, 11))
         if (homeNewsRows.size == 4) {
@@ -6124,10 +6120,8 @@ class MainActivity : Activity() {
         }
         if(requestCode==pageSaveRequest){
             val item=pendingPageSave; pendingPageSave=null
-            if(resultCode==RESULT_OK && data?.data!=null && item!=null) {
-                if(item.format=="jpg") captureFullPageJpg(item.web,data.data!!)
-                else writePageToUri(item,data.data!!)
-            } else if(item!=null) toast("ذخیره صفحه لغو شد")
+            if(resultCode==RESULT_OK && data?.data!=null && item!=null) writePageToUri(item,data.data!!)
+            else if(item!=null) toast("ذخیره صفحه لغو شد")
         }
         if (requestCode == smsConsentRequest) {
             if (resultCode == RESULT_OK) acceptSmsCode(data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE))
@@ -6215,32 +6209,50 @@ class MainActivity : Activity() {
 
     private fun runHourlyButtonLightShow() {
         if (!::homeRootView.isInitialized) return
-        val targets = mutableListOf<View>()
+        val targets = mutableListOf<Button>()
         fun collect(view: View) {
             if (view is Button) targets.add(view)
             if (view is android.view.ViewGroup) {
                 for (i in 0 until view.childCount) collect(view.getChildAt(i))
             }
         }
-        if (::homeTopRow.isInitialized) collect(homeTopRow)
-        if (::homeTabsRow.isInitialized) collect(homeTabsRow)
-        if (::homeBottomRow.isInitialized) collect(homeBottomRow)
-        targets.distinct().forEachIndexed { index, view ->
-            android.animation.ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0.48f, 1f).apply {
-                duration = 3000L
-                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-                start()
+        collect(homeRootView)
+        val palette = intArrayOf(
+            Color.rgb(255, 70, 70), Color.rgb(255, 170, 40), Color.rgb(255, 235, 70),
+            Color.rgb(70, 210, 120), Color.rgb(50, 190, 240), Color.rgb(100, 110, 255),
+            Color.rgb(205, 90, 235)
+        )
+        targets.distinct().forEachIndexed { index, button ->
+            val drawable = button.background?.mutate() as? android.graphics.drawable.GradientDrawable ?: return@forEachIndexed
+            val original = (button.tag as? Int) ?: Color.LTGRAY
+            val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 10_000L
+                repeatCount = 0
+                addUpdateListener { animation ->
+                    val phase = ((animation.animatedFraction * 7f).toInt() + index) % palette.size
+                    drawable.setColor(palette[phase])
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        drawable.setColor(original)
+                    }
+                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                        drawable.setColor(original)
+                    }
+                })
             }
+            animator.start()
         }
     }
 
     private fun button(label:String,size:Float,bg:Int,action:()->Unit)=Button(this).apply {
         text=label
+        tag=bg // Keep the original colour for the hourly light-show restore (API 23 compatible).
         textSize=size
         isAllCaps=false
         setTextColor(Color.rgb(20,52,76))
         // Reserve a narrow strip on the left for the small purpose icon.
-        setPadding(dp(17),0,dp(1),0)
+        setPadding(dp(14),0,dp(1),0)
         minWidth=0; minimumWidth=0; minHeight=0; minimumHeight=0
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(bg)
@@ -6290,11 +6302,11 @@ class MainActivity : Activity() {
             foreground = object : android.graphics.drawable.Drawable() {
                 private val iconPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.rgb(20,52,76)
-                    textSize = dp(13).toFloat()
+                    textSize = dp(11).toFloat()
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
                 override fun draw(canvas: android.graphics.Canvas) {
-                    canvas.drawText(buttonIcon, dp(2).toFloat(), dp(1).toFloat() + iconPaint.textSize, iconPaint)
+                    canvas.drawText(buttonIcon, dp(3).toFloat(), dp(2).toFloat() + iconPaint.textSize, iconPaint)
                 }
                 override fun setAlpha(alpha: Int) { iconPaint.alpha = alpha }
                 override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { iconPaint.colorFilter = colorFilter }
