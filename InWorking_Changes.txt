@@ -26,3 +26,19 @@ Preserved:
 Verification:
 - Source-level edits and ZIP integrity checked.
 - Android Gradle/APK build and on-device testing were not performed in this environment.
+
+InWorking 5.63 — Follow-up changes
+
+Implemented:
+1. BACK clock now displays seconds using HH:mm:ss.
+2. Clock and battery text refresh every second while the app is resumed; the refresh task is stopped while paused.
+3. Temporary white report strip increased from 10dp to 14dp to match the 14dp page-progress track container. The four-second display duration is unchanged.
+4. The old top report row remains hidden.
+5. Cloudflare Download index.js action was already present in 5.62 and remains available in Cloudflare Settings and Cloudflare Features. It selects a Worker, fetches the current source through the configured bridge, then opens Android Save As with <worker>-index.js as the suggested filename. No live Cloudflare Worker was accessed or modified during this edit.
+
+Version: 5.63 (versionCode 84).
+
+Verification:
+- Checked changed source markers and version metadata.
+- ZIP integrity checked successfully.
+- Gradle/APK build and device test were not run in this environment.

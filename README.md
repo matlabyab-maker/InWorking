@@ -103,3 +103,10 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - No automatic data deletion. The content usage meter refreshes after deletion. The database schema, existing BOX_DB binding, BOX_ACCESS_TOKEN, Worker URL, Android application/version, and original AI bridge remain unchanged.
 - For an existing MyCloudBox deployment replace only the standalone `mycloudbox/index.js`. No schema migration or APK rebuild is required.
 - Local SQL/API tests, including malformed/unauthorized deletion attempts, unchanged unselected data, released content capacity, and the cleanup UI event flow via a lightweight DOM adapter, passed. Live Cloudflare and real-browser/device rendering remain untested.
+
+
+## InWorking 5.63 update (2026-12-20)
+- BACK control clock now displays hours, minutes, and seconds and refreshes once per second while the app is active.
+- Temporary white report strip below page progress is 14dp high (matching the progress-track container) and remains visible for four seconds per report. The former top report row stays hidden.
+- Cloudflare `Download index.js` remains available: choose a Worker, retrieve its current source through the configured bridge, then save as `<worker>-index.js` using Android's document picker.
+- Version: 5.63 / versionCode 84. Build and device verification are still pending.

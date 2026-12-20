@@ -1,7 +1,7 @@
 # InWorking — Project Continuity File
 
 Last updated: 2026-12-20
-Current app version: 5.62 (versionCode 83)
+Current app version: 5.63 (versionCode 84)
 Previous baseline: InWorking 5.56 / MyCloudBox bundle 1.1
 
 ## Purpose
@@ -84,3 +84,15 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 ## Build and test status for 5.62
 - Source edits, version values, and ZIP integrity were checked. Android Gradle/APK build and on-device verification were not available in this environment.
 - Files and Document forwarding to the corresponding website controls still needs separate runtime/device investigation. The Files menu discovery was improved, but this is not a claim that the full site-to-Android-to-site attachment flow is verified.
+
+
+## Latest implemented change (5.63)
+- The clock displayed inside the BACK control now includes seconds (`HH:mm:ss`).
+- The clock/battery display refreshes every second while the app is resumed and stops refreshing while the app is paused.
+- The temporary white report strip beneath the page-loading progress track is now 14dp high, matching the 14dp progress-track container. It continues to show each new report for four seconds. The old top report row remains hidden and is not reintroduced.
+- The Cloudflare `Download index.js` action was already present in 5.62 and remains available in Cloudflare Settings and the Cloudflare features/index manager. It selects a Worker, fetches its current complete source through the configured Worker bridge, and opens Android's Save As document picker with `<worker>-index.js` as the suggested filename. No live Worker source was fetched or changed during this project edit.
+- App version changed from 5.62 / code 83 to 5.63 / code 84.
+
+## Build and test status for 5.63
+- Updated source and version metadata; ZIP structure and archive integrity checked.
+- Android Gradle/APK build and on-device verification have not been run in this environment. The reported `ViewGroup` import is present in the source.

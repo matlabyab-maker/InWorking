@@ -83,7 +83,7 @@ class MainActivity : Activity() {
     private val backStatusTask = object : Runnable {
         override fun run() {
             updateBackStatusInfo()
-            backStatusHandler.postDelayed(this, 30_000L)
+            backStatusHandler.postDelayed(this, 1_000L)
         }
     }
     private var lastFocusedEditText: EditText? = null
@@ -425,7 +425,7 @@ class MainActivity : Activity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = View.GONE
         }
-        root.addView(transientReportView, LinearLayout.LayoutParams(-1, dp(10)))
+        root.addView(transientReportView, LinearLayout.LayoutParams(-1, dp(14)))
         host = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         root.addView(host, LinearLayout.LayoutParams(-1,0,1f))
 
@@ -1815,7 +1815,7 @@ class MainActivity : Activity() {
     private fun navigate(){ var u=address.text.toString().trim(); if(u.isEmpty())return; if(!u.contains("://")) u=if(u.contains(".")&&!u.contains(" "))"https://$u" else "https://www.google.com/search?q="+Uri.encode(u); current()?.let { it.settings.userAgentString = userAgentForUrl(u); it.loadUrl(u) }; address.clearFocus() }
     private fun updateBackStatusInfo() {
         if (!::backStatusInfo.isInitialized) return
-        val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
@@ -6771,7 +6771,7 @@ class MainActivity : Activity() {
         appInBackground = false
         updateBackStatusInfo()
         backStatusHandler.removeCallbacks(backStatusTask)
-        backStatusHandler.postDelayed(backStatusTask, 30_000L)
+        backStatusHandler.postDelayed(backStatusTask, 1_000L)
         checkLocalHourlyLightShow()
         scheduleNextHourlyLightShow()
         refreshGitHubBuildStatus()
