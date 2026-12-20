@@ -1,26 +1,28 @@
-InWorking 5.61 — Build Error Correction
+InWorking 5.62 — Requested changes and build-error correction
 
-Reported errors fixed in source:
-- MainActivity.kt:3187:20 — Unresolved reference ViewGroup
-- MainActivity.kt:3187:56 — Unresolved reference childCount
-- MainActivity.kt:3187:81 — Unresolved reference getChildAt
+Implemented in this version:
+1. Cloudflare windows: visible rounded outlines for editable fields, buttons, clickable/focusable text options, and dialog action controls. Standard Cloudflare option windows retain their normal size.
+2. News order: economic/learning ticker moved above the broadcaster ticker and all four blue news ticker rows. Existing ticker controls and content are retained.
+3. Project report: old top report row removed from the visible home layout. A white 10dp report strip is shown directly below the page-loading progress bar for four seconds. Historical report storage remains available.
+4. Files: website-button discovery now recognizes `Files` and `Browse Files` options, while keeping the image-only exclusion so Photos remains separate. Full attachment round-trip still requires device testing.
+5. Clock/battery text enlarged and airplane progress marker centered and enlarged.
+6. Previous Kotlin build error corrected by importing `android.view.ViewGroup` for the recursive Cloudflare dialog outline helper.
 
-Cause and correction:
-- The Cloudflare dialog outline helper recursively visits child views. Its `is ViewGroup` branch requires the Android `ViewGroup` class import.
-- Added `import android.view.ViewGroup` to MainActivity.kt. This resolves the missing type and the dependent childCount/getChildAt references.
-
-Version:
-- Updated from 5.60 (versionCode 81) to 5.61 (versionCode 82).
+Version: 5.62 (versionCode 83), from the original 5.58 (versionCode 79) project baseline.
 
 Build-effective files changed:
 - app/src/java/MainActivity.kt
 - app/build.gradle
 
-Project continuity files updated:
+Project continuity/report files updated:
 - PROJECT_CONTINUITY.md
 - InWorking_Changes.txt
 
+Preserved:
+- Google Identity / Google Account sign-in behavior.
+- InWorking Cloudflare Worker source, existing access tokens, and MyCloudBox Worker.
+- Existing browser download engines and other unrelated browser features.
+
 Verification:
-- Source import and version values checked.
-- ZIP archive integrity checked after packaging.
-- Android Gradle/APK build and device testing were not performed in this environment. The reported source error is corrected, but a successful CI build remains to be confirmed.
+- Source-level edits and ZIP integrity checked.
+- Android Gradle/APK build and on-device testing were not performed in this environment.

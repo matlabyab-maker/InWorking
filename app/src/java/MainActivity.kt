@@ -341,7 +341,8 @@ class MainActivity : Activity() {
         // A temporary report row occupies its own layout space, so it never overlays other controls.
         projectReportRow.visibility = View.GONE
         projectReportRow.alpha = 0.55f
-        // The old top report row is intentionally removed; reports use the 10dp strip below loading progress.
+        // The former top report row is retained only as an internal history/status holder;
+        // it is intentionally not attached to the visible home layout.
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
@@ -412,7 +413,7 @@ class MainActivity : Activity() {
         progressTrack.addView(progress, FrameLayout.LayoutParams(-1, dp(2), Gravity.CENTER_VERTICAL))
         progressTrack.addView(progressPlane, FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER_VERTICAL or Gravity.LEFT))
         root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(14)))
-        // Four-second white status strip replaces the removed top report row.
+        // White 10dp transient report strip directly beneath the page-loading bar.
         transientReportView = TextView(this).apply {
             textSize = 7f
             includeFontPadding = false
@@ -553,7 +554,7 @@ class MainActivity : Activity() {
         learningBar.addView(searchLearning, LinearLayout.LayoutParams(dp(58), -1))
         learningBar.addView(learningPlayButton, LinearLayout.LayoutParams(dp(48), -1))
         learningBar.addView(nextLearning, LinearLayout.LayoutParams(dp(48), -1))
-        // Dedicated Persian-language broadcaster headline ticker above the existing learning/economy row.
+        // Dedicated Persian-language broadcaster headline ticker below the economic ticker.
         val mediaBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -584,8 +585,9 @@ class MainActivity : Activity() {
         // container height clipped the second row on upgraded installations.
         homeMediaBar = mediaBar
         homeLearningBar = learningBar
-        root.addView(mediaBar, LinearLayout.LayoutParams(-1, dp(14)))
+        // Requested order: economic/learning first, then broadcaster, then blue news rows.
         root.addView(learningBar, LinearLayout.LayoutParams(-1, dp(14)))
+        root.addView(mediaBar, LinearLayout.LayoutParams(-1, dp(14)))
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2873,7 +2875,7 @@ class MainActivity : Activity() {
             projectReportText.text = "گزارش: $cleanMessage"
             projectReportText.isSelected = true
 
-            // Show the latest report in the slim white strip below the page loader for four seconds.
+            // Show the latest report in the slim white strip below page progress for four seconds.
             transientReportView?.let { strip ->
                 strip.text = cleanMessage
                 strip.visibility = View.VISIBLE
@@ -3169,28 +3171,33 @@ class MainActivity : Activity() {
     }
 
     /** Expand Cloudflare-related dialogs to the largest usable app-window area. */
-    private fun expandCloudflareDialog(dialog: AlertDialog) {
+    private fun expandCloudflareDialog(dialog: AlertDialog, expandWindow: Boolean = true) {
         fun outline(view: View) {
             when (view) {
                 is EditText -> {
-                    val bg = android.graphics.drawable.GradientDrawable().apply {
+                    view.background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(Color.WHITE); setStroke(dp(1), Color.rgb(105, 125, 145)); cornerRadius = dp(5).toFloat()
                     }
-                    view.background = bg
                     view.setPadding(dp(8), view.paddingTop.coerceAtLeast(dp(5)), dp(8), view.paddingBottom.coerceAtLeast(dp(5)))
                 }
                 is Button -> {
-                    val bg = android.graphics.drawable.GradientDrawable().apply {
+                    view.background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(Color.rgb(248, 250, 252)); setStroke(dp(1), Color.rgb(90, 115, 140)); cornerRadius = dp(5).toFloat()
                     }
-                    view.background = bg
+                }
+                is TextView -> if (view.isClickable || view.isFocusable) {
+                    view.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(248, 250, 252)); setStroke(dp(1), Color.rgb(105, 125, 145)); cornerRadius = dp(5).toFloat()
+                    }
                 }
                 is ViewGroup -> for (i in 0 until view.childCount) outline(view.getChildAt(i))
             }
         }
-        dialog.window?.let { window ->
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        if (expandWindow) {
+            dialog.window?.let { window ->
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
         }
         dialog.window?.decorView?.let { outline(it) }
     }
@@ -4098,11 +4105,7 @@ class MainActivity : Activity() {
                 minHeight = dp(48)
                 isClickable = true
                 isFocusable = true
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(250, 252, 254))
-                    setStroke(dp(1), Color.rgb(105, 125, 145))
-                    cornerRadius = dp(5).toFloat()
-                }
+                setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { dialog.dismiss(); onSelected(index) }
             }
             rows.addView(row, LinearLayout.LayoutParams(-1, -2))
@@ -4111,6 +4114,7 @@ class MainActivity : Activity() {
             }
         }
         dialog.show()
+        expandCloudflareDialog(dialog, expandWindow = false)
     }
 
     private fun showCloudflareHub() {

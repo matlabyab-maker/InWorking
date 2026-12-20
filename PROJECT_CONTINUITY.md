@@ -1,7 +1,7 @@
 # InWorking — Project Continuity File
 
 Last updated: 2026-12-20
-Current app version: 5.58 (versionCode 79)
+Current app version: 5.62 (versionCode 83)
 Previous baseline: InWorking 5.56 / MyCloudBox bundle 1.1
 
 ## Purpose
@@ -70,29 +70,17 @@ The following are carried forward from the user's previously agreed requirements
 ## Next step
 Build the project with Android Studio or the user's configured GitHub Actions workflow, install it, and confirm the tab row is 2dp shorter without clipping or changing control behavior.
 
-## Latest implemented change (5.59)
-- Improved the Files button's attachment-menu discovery: it now recognizes an explicit `Files` / `Browse files` menu button in addition to generic attachment controls, then waits for the site's non-image file input. The Photos/image-only input exclusion remains in place so Files does not take over Photos.
-- Increased the clock/battery line in the BACK control from 8sp to 11sp and adjusted its vertical allocation to improve readability.
-- Repositioned the loading airplane marker to the vertical center of the progress track (removed the upward offset), and increased the marker/track size for clearer alignment.
-- App version changed from 5.58 / code 79 to 5.59 / code 80.
 
-## Build status for 5.59
-- Source changes and ZIP integrity are checked; no Android SDK/Gradle build is available in this environment, so APK compilation and on-device behavior are not verified.
+## Latest implemented change (5.62)
+- Fixed the Files website-button discovery path to recognize an explicit `Files` / `Browse Files` menu item as well as existing attachment controls, while preserving the non-image input filter so Photos remains separate.
+- Increased the clock/battery line in the BACK control to 11sp and adjusted its allocated height.
+- Centered and enlarged the airplane progress marker (14dp) and progress track (14dp).
+- Added visible rounded outlines to Cloudflare dialog buttons, editable fields, and clickable/focusable text options. Shared Cloudflare option windows also apply the outline styling to their dialog action buttons without forcing those option menus to full-screen size.
+- Reordered the news area: the economic/learning ticker now appears first, above the broadcaster ticker and all four blue news tickers.
+- Removed the old top project-report row from the visible home layout. Reports now appear in a white 10dp strip immediately below the page-loading progress bar for four seconds. Report history remains stored.
+- Added the missing `android.view.ViewGroup` import required by the recursive Cloudflare dialog-outline helper.
+- App version changed from 5.58 / code 79 to 5.62 / code 83.
 
-
-## Latest implemented change (5.60)
-- Added visible thin borders and rounded outlines to Cloudflare option rows, buttons, and editable fields so their boundaries are clear.
-- Removed the old top project-report row from the home layout. Project status messages now appear in a white 10dp strip immediately below the page-loading progress bar and disappear after four seconds. The historical report data remains stored and the report-history screen remains available.
-- Kept the economic/learning ticker directly above the four-row news ticker block; no ticker content or selector behavior was removed.
-- App version changed from 5.59 / code 80 to 5.60 / code 81.
-
-## Build and test status for 5.60
-- Source edits and ZIP integrity were checked. Android Gradle/APK build and on-device verification were not available in this environment; do not describe this version as build-verified or device-tested.
-
-
-## Latest build-error correction (5.61)
-- Fixed the reported Kotlin compilation errors at `MainActivity.kt:3187` by importing `android.view.ViewGroup`. The recursive Cloudflare dialog-outline helper uses `ViewGroup.childCount` and `getChildAt`; the missing import caused all three unresolved-reference errors.
-- App version changed from 5.60 / code 81 to 5.61 / code 82.
-
-## Build and test status for 5.61
-- Confirmed the missing import is present in source and checked ZIP integrity after packaging. A full Android Gradle/APK build and device test were not available here; the reported compile failure is addressed at source level but a successful CI build is not yet confirmed.
+## Build and test status for 5.62
+- Source edits, version values, and ZIP integrity were checked. Android Gradle/APK build and on-device verification were not available in this environment.
+- Files and Document forwarding to the corresponding website controls still needs separate runtime/device investigation. The Files menu discovery was improved, but this is not a claim that the full site-to-Android-to-site attachment flow is verified.
