@@ -77,6 +77,14 @@ class MainActivity : Activity() {
     private var pageScrollUpNext = true
     private var immersiveNavigationEnabled = false
     private lateinit var tabsButton: Button
+    private lateinit var backStatusInfo: TextView
+    private val backStatusHandler = Handler(Looper.getMainLooper())
+    private val backStatusTask = object : Runnable {
+        override fun run() {
+            updateBackStatusInfo()
+            backStatusHandler.postDelayed(this, 30_000L)
+        }
+    }
     private var lastFocusedEditText: EditText? = null
     private val hourlyLightShowHandler = Handler(Looper.getMainLooper())
     private var lastHourlyLightShowKey: String? = null
@@ -337,7 +345,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
         tabsButton.setOnLongClickListener { showTabs(); true }
-        row.addView(tabsButton, weight(.72f,52))
+        row.addView(tabsButton, weight(.72f,50))
         tabsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = true
             isFillViewport = false
@@ -348,12 +356,40 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         tabsScroll.addView(tabsStrip, android.widget.FrameLayout.LayoutParams(-2, -1))
-        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(42),3f))
-        row.addView(button("BACK",17f,Color.rgb(255,132,0)) { back() }, weight(.66f,45))
-        row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(32)))
-        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,45))
+        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(40),3f))
+        val backButtonFrame = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(255, 132, 0))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Back؛ ساعت و درصد شارژ باتری"
+            setOnClickListener { back() }
+            foreground = if (Build.VERSION.SDK_INT >= 23) {
+                getDrawable(android.R.drawable.list_selector_background)
+            } else null
+        }
+        backStatusInfo = TextView(this).apply {
+            text = "--:--  •  --%"
+            textSize = 8f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            isSingleLine = true
+        }
+        val backLabel = TextView(this).apply {
+            text = "BACK"
+            textSize = 14f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+        }
+        backButtonFrame.addView(backStatusInfo, FrameLayout.LayoutParams(-1, dp(15), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, dp(27), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        row.addView(backButtonFrame, weight(.66f,43))
+        row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
+        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,43))
         homeTabsRow = row
-        root.addView(row, LinearLayout.LayoutParams(-1,dp(42)))
+        root.addView(row, LinearLayout.LayoutParams(-1,dp(40)))
 
         // Page-loading indicator with a passenger-airplane marker at the live progress edge.
         progressTrack = FrameLayout(this)
@@ -1751,7 +1787,7 @@ class MainActivity : Activity() {
                 } else toast("حداقل یک تب باید باز بماند")
                 true
             }
-            tabsStrip.addView(tabButton, LinearLayout.LayoutParams(dp(116), dp(44)).apply {
+            tabsStrip.addView(tabButton, LinearLayout.LayoutParams(dp(116), dp(42)).apply {
                 setMargins(dp(2), dp(3), dp(2), dp(3))
             })
         }
@@ -1761,6 +1797,17 @@ class MainActivity : Activity() {
         return tabsStrip.getChildAt(index).left
     }
     private fun navigate(){ var u=address.text.toString().trim(); if(u.isEmpty())return; if(!u.contains("://")) u=if(u.contains(".")&&!u.contains(" "))"https://$u" else "https://www.google.com/search?q="+Uri.encode(u); current()?.let { it.settings.userAgentString = userAgentForUrl(u); it.loadUrl(u) }; address.clearFocus() }
+    private fun updateBackStatusInfo() {
+        if (!::backStatusInfo.isInitialized) return
+        val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
+        backStatusInfo.text = if (percent >= 0) "$clock  •  $percent%" else "$clock  •  --%"
+        backStatusInfo.contentDescription = "ساعت $clock، شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
+    }
+
     private fun back(){ current()?.let{if(it.canGoBack())it.goBack()} }
     private fun forward(){ current()?.let{if(it.canGoForward())it.goForward()} }
     private fun installScrollSupport(web: WebView) {
@@ -4035,14 +4082,74 @@ class MainActivity : Activity() {
         val sections = arrayOf(
             "Settings | تنظیمات Cloudflare",
             "Features | امکانات و دکمه‌های Cloudflare",
-            "ChizYab | مرورگر وب"
+            "ChizYab | مرورگر وب",
+            "MyCloudBox | صندوق ابری شخصی"
         )
         showSeparatedOptions("Cloudflare", sections) { which ->
             when (which) {
                 0 -> showCloudflareSettings()
                 1 -> showCloudflareFeatures()
                 2 -> showChizYabBrowser()
+                3 -> showMyCloudBox()
             }
+        }
+    }
+
+    /** MyCloudBox uses a dedicated origin and browser Custom Tab; no AI/management token is reused. */
+    private fun showMyCloudBox() {
+        val saved = prefs.getString("mycloudbox_url", "").orEmpty()
+        if (saved.isBlank()) {
+            configureMyCloudBox()
+            return
+        }
+        showSeparatedOptions("MyCloudBox", arrayOf("باز کردن صندوق شخصی", "تنظیم نشانی صندوق")) { which ->
+            if (which == 0) openMyCloudBox(saved) else configureMyCloudBox()
+        }
+    }
+
+    private fun configureMyCloudBox() {
+        val field = EditText(this).apply {
+            hint = "https://mycloudbox.example.workers.dev"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setText(prefs.getString("mycloudbox_url", ""))
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(8))
+            addView(TextView(this@MainActivity).apply {
+                text = "نشانی HTTPS ورکر مستقل MyCloudBox را وارد کنید. کلید خصوصی صندوق تنها در صفحه خود صندوق وارد می‌شود؛ توکن Cloudflare فعلی را استفاده نکنید."
+            })
+            addView(field, LinearLayout.LayoutParams(-1, -2))
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("MyCloudBox | اتصال")
+            .setView(panel).setPositiveButton("ذخیره", null)
+            .setNegativeButton("لغو", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = field.text.toString().trim()
+                val uri = try { java.net.URI(value) } catch (_: Exception) { null }
+                if (uri == null || !uri.scheme.equals("https", true) || uri.host.isNullOrBlank() ||
+                    uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null ||
+                    (uri.rawPath != "" && uri.rawPath != "/")) {
+                    field.error = "نشانی HTTPS اصلی صندوق را بدون مسیر، پارامتر یا کلید وارد کنید"
+                } else {
+                    val origin = value.trimEnd('/')
+                    prefs.edit().putString("mycloudbox_url", origin).apply()
+                    dialog.dismiss()
+                    openMyCloudBox(origin)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun openMyCloudBox(origin: String) {
+        try {
+            CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(origin))
+        } catch (_: Exception) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(origin))) }
+            catch (_: Exception) { toast("باز کردن MyCloudBox ممکن نشد") }
         }
     }
 
@@ -6616,12 +6723,16 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         appInBackground = true
+        backStatusHandler.removeCallbacks(backStatusTask)
         tabs.forEach { it.web.onPause() }
         super.onPause()
     }
     override fun onResume() {
         super.onResume()
         appInBackground = false
+        updateBackStatusInfo()
+        backStatusHandler.removeCallbacks(backStatusTask)
+        backStatusHandler.postDelayed(backStatusTask, 30_000L)
         checkLocalHourlyLightShow()
         scheduleNextHourlyLightShow()
         refreshGitHubBuildStatus()
@@ -6632,6 +6743,7 @@ class MainActivity : Activity() {
     }
     override fun onBackPressed(){val w=current();if(w?.canGoBack()==true)w.goBack()else if(tabs.size>1)closeTab()else super.onBackPressed()}
     override fun onDestroy(){
+        backStatusHandler.removeCallbacksAndMessages(null)
         downloadHandler.removeCallbacksAndMessages(null)
         internetMeterHandler.removeCallbacksAndMessages(null)
         internetMeterText = null

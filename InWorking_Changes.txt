@@ -157,3 +157,27 @@ Version 5.51 - Files button opens the actual file picker, not a site link
 - Ordinary page loads and OAuth redirects now remain in WebView; real attachment downloads continue through setDownloadListener.
 - Preserved existing non-HTTP URI handling and existing blob/data download path.
 - Google authentication and account/session implementation were not rewritten.
+
+[2026-12-20] v5.56 — MyCloudBox 1.0
+- Added a standalone D1-only private MyCloudBox Worker and responsive Persian interface.
+- Added Cloudflare > MyCloudBox in InWorking; independently configurable HTTPS origin, launched via Custom Tabs/default browser.
+- All existing AI bridge, Cloudflare management and Google authentication sources preserved.
+- Stores text, links, code and small files in D1; supports metadata search, download, delete, expiring/revocable share links.
+- Authentication requires a separate private BOX_ACCESS_TOKEN. No token is embedded in the code.
+- Content limits: 50 MiB total, 500 items, 1 MiB per file, 64 KiB per text. No R2 subscription required.
+- Node.js/SQLite local API tests and syntax checks passed. Live Cloudflare deployment and Android build remain pending.
+
+MyCloudBox 1.1 — Delete / cleanup (Android version unchanged from 5.56)
+- Added dedicated Delete | تمیزکاری mode with checkbox selection, select-all-current-page, count/size, review and explicit confirmation.
+- Added authenticated bulk-delete endpoint; only explicit, valid item IDs are removed, with their share links revoked. Cancel performs no deletion; no automatic deletion.
+- Existing schema and Android code are unchanged. Existing MyCloudBox users need only deploy the updated standalone index.js.
+- Local API/SQLite and DOM-adapter interaction tests passed. No live deployment or actual browser/device test.
+
+
+2026-12-20 — InWorking 5.57
+- Added a compact local clock and battery-percentage line to the upper portion of the top-row BACK control.
+- Kept the BACK action on the combined control; tapping it still invokes the existing browser back navigation.
+- Refreshes on app resume and every 30 seconds while active; battery data uses ACTION_BATTERY_CHANGED without requesting a new permission.
+- Updated app versionName to 5.57 and versionCode to 78.
+- Added PROJECT_CONTINUITY.md as the self-contained handoff file for future continuation.
+- Build status: not built in this environment (Gradle / Android SDK unavailable); requires Android Studio or CI verification.

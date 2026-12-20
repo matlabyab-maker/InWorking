@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.42`; version code: `64`
+- Version name: `5.56`; version code: `77`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
@@ -83,3 +83,23 @@ The control strip containing Text Size, Compact Row, Fine Compact, page scroll a
 ## Version 5.51 - Files picker regression
 
 The Files toolbar action no longer clicks any menu item or anchor whose label contains “Files”. It invokes the site's actual non-image file input directly, avoiding navigation to a link. If the file input is created dynamically, it opens the attachment popover only through a genuine button, then locates the file input. Image-only and camera-capture inputs remain excluded.
+
+## Version 5.56 — MyCloudBox (standalone private cloud inbox)
+
+- Added `mycloudbox/` with a separate Cloudflare Worker, D1 schema, a responsive Persian web app, documented API, optional Wrangler configuration and local tests.
+- Open Cloudflare → MyCloudBox in InWorking to configure its HTTPS origin and launch the private box in an Android Custom Tab (or the default browser).
+- Supports text, code, HTTP(S) links and small files/images; title/category/description, search, download, delete, copy, and expiring revocable sharing links.
+- Uses a dedicated BOX_ACCESS_TOKEN Secret and BOX_DB D1 binding. Never reuse the existing AI or Cloudflare management tokens. The existing `cloudflare/index.js` and Google sign-in were not changed.
+- D1-only design; no R2 subscription or paid service added. Local content cap is 50 MiB, 500 items, 1 MiB per file, 64 KiB per text. Keep the Cloudflare account on Workers Free.
+- Setup instructions (Persian): `mycloudbox/DEPLOY_FA.md`.
+- Verification: Node.js syntax checks and automated API tests against SQLite via a local D1-compatible adapter passed. No live Cloudflare deployment, Android SDK/Gradle build or device test was performed.
+
+- Browser-interaction check: not run; Chromium executable unavailable. Embedded frontend JavaScript syntax validated.
+
+## MyCloudBox 1.1 — Delete / cleanup (InWorking app remains 5.56)
+
+- Added a dedicated Delete | تمیزکاری mode to the private inbox, individual and current-page selection (up to 30 items), count and content size, and a review/confirmation dialog.
+- Added authenticated `POST /v1/items/bulk-delete` with explicit validated IDs and a single parameterized DELETE statement (up to 100 IDs for API clients). Only explicitly selected items are deleted, and their share links stop working.
+- No automatic data deletion. The content usage meter refreshes after deletion. The database schema, existing BOX_DB binding, BOX_ACCESS_TOKEN, Worker URL, Android application/version, and original AI bridge remain unchanged.
+- For an existing MyCloudBox deployment replace only the standalone `mycloudbox/index.js`. No schema migration or APK rebuild is required.
+- Local SQL/API tests, including malformed/unauthorized deletion attempts, unchanged unselected data, released content capacity, and the cleanup UI event flow via a lightweight DOM adapter, passed. Live Cloudflare and real-browser/device rendering remain untested.
