@@ -69,3 +69,22 @@ The following are carried forward from the user's previously agreed requirements
 
 ## Next step
 Build the project with Android Studio or the user's configured GitHub Actions workflow, install it, and confirm the tab row is 2dp shorter without clipping or changing control behavior.
+
+## Latest implemented change (5.59)
+- Improved the Files button's attachment-menu discovery: it now recognizes an explicit `Files` / `Browse files` menu button in addition to generic attachment controls, then waits for the site's non-image file input. The Photos/image-only input exclusion remains in place so Files does not take over Photos.
+- Increased the clock/battery line in the BACK control from 8sp to 11sp and adjusted its vertical allocation to improve readability.
+- Repositioned the loading airplane marker to the vertical center of the progress track (removed the upward offset), and increased the marker/track size for clearer alignment.
+- App version changed from 5.58 / code 79 to 5.59 / code 80.
+
+## Build status for 5.59
+- Source changes and ZIP integrity are checked; no Android SDK/Gradle build is available in this environment, so APK compilation and on-device behavior are not verified.
+
+
+## Latest implemented change (5.60)
+- Added visible thin borders and rounded outlines to Cloudflare option rows, buttons, and editable fields so their boundaries are clear.
+- Removed the old top project-report row from the home layout. Project status messages now appear in a white 10dp strip immediately below the page-loading progress bar and disappear after four seconds. The historical report data remains stored and the report-history screen remains available.
+- Kept the economic/learning ticker directly above the four-row news ticker block; no ticker content or selector behavior was removed.
+- App version changed from 5.59 / code 80 to 5.60 / code 81.
+
+## Build and test status for 5.60
+- Source edits and ZIP integrity were checked. Android Gradle/APK build and on-device verification were not available in this environment; do not describe this version as build-verified or device-tested.

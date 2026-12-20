@@ -1,183 +1,20 @@
-InWorking — Cloudflare index.js duplicate-route correction
+InWorking 5.60 — Change Report
 
-Build-effective files:
-- cloudflare/index.js
-  - Removed the second, duplicate GET /v1/cloudflare/index handler.
-  - Removed the second, duplicate POST /v1/cloudflare/index handler.
-  - Kept one authenticated GET route for downloading the selected Worker's current JavaScript source.
-  - Kept one authenticated POST route for replacing the selected Worker's index.js content.
-  - Improved GET response parsing to support both direct JavaScript responses and multipart responses.
-  - Uses Cloudflare's content-only endpoints: GET /content/v2 and PUT /content. The PUT content endpoint is documented by Cloudflare as replacing script content without changing Worker configuration/metadata, including existing bindings.
+Implemented in source:
+1. Cloudflare window controls now have visible borders: menu/action rows, buttons, and editable text fields receive outlined rounded boundaries.
+2. Removed the old report bar from the top of the home screen. The latest report/status message is displayed in a white 10dp strip directly below the page-loading progress bar for four seconds. Report history storage and its history screen are preserved.
+3. The economic/learning ticker remains immediately above the four-row news ticker block. Existing news ticker controls and content are preserved.
+4. Version updated to 5.60 (versionCode 81).
 
+Build-effective files changed:
 - app/src/java/MainActivity.kt
-  - Preserved the existing Download index.js and Upload & Replace index.js buttons and their Worker selection / Save As / file picker / Deploy confirmation flows.
-  - No Kotlin source changes were required for this correction.
+- app/build.gradle
 
-Preserved:
-- Existing Worker AI chat and image-analysis routes.
-- Existing Worker secrets-management routes and protected-secret checks.
-- Existing APP_ACCESS_TOKEN authentication behavior.
-- Existing CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID configuration model.
-- Android Google sign-in implementation.
+Project continuity/documentation changed:
+- PROJECT_CONTINUITY.md
+- InWorking_Changes.txt
 
-Validation:
-- Node.js syntax check for cloudflare/index.js: PASSED.
-- ZIP archive integrity: checked after packaging.
-- Android Gradle build: NOT run (Gradle build environment unavailable here).
-- Live Cloudflare download/deploy test: NOT run; no Cloudflare credentials or live Worker access were used.
-
-
-Cloudflare API repair — 2026-12-19
-- Worker list now uses the current GET /accounts/{account_id}/workers/workers endpoint, with pagination (up to 50 pages).
-- Worker names are returned to the Android app as the action key; Cloudflare UUIDs are kept separately. This prevents using the UUID in script-name API paths.
-- Download index.js now uses the current raw GET /accounts/{account_id}/workers/scripts/{script_name} endpoint instead of deprecated content/v2.
-- Missing management credentials now show exact Variable/Secret names and the required Workers Scripts Read permission.
-- Save/download does not modify the deployed Worker.
-
-Version 5.44 - Persistent Android status bar hiding
-
-- MainActivity now sets FLAG_FULLSCREEN at startup, hiding the Android top status bar (clock, signal, SIM, battery) permanently while keeping the bottom Android navigation bar visible.
-- The app's Full Screen button now toggles only the bottom navigation bar; it can no longer reveal the status bar.
-- System bar behavior is reapplied when the main Activity regains window focus.
-- DownloadActivity follows the same policy: top status bar hidden, bottom navigation buttons visible.
-- No browser layout rows or web content dimensions were manually changed beyond the Android status-bar area becoming available.
-- Build/live device test status: not run in this environment.
-
-Version 5.45 - Temporary live activity reports
-
-- Removed the permanent top report/Build strip from the visible home layout.
-- Every updateProjectReport event immediately appears in a temporary overlay for 10 seconds, then disappears automatically.
-- A newer event replaces the current message and restarts the 10-second timer.
-- The overlay does not reserve permanent layout height.
-- Existing activity history remains saved and can be opened by tapping the temporary report.
-- Removed the report strip from Hide and sizing controls.
-- Build/device test not run in this environment.
-
-Version 5.46 - Keyboard and composer visibility
-
-- MainActivity now requests SOFT_INPUT_ADJUST_RESIZE in both runtime window configuration and AndroidManifest.
-- When the keyboard appears, the app temporarily hides the lower control strip and learning/news ticker rows to free vertical space.
-- The main Send toolbar remains visible while typing.
-- When the keyboard closes, the hidden control/ticker rows are restored.
-- On keyboard appearance, the focused input/composer is nudged into the visible WebView viewport.
-- Build/device validation has not been run in this environment.
-
-Version 5.47 - Keep the Send toolbar above the Android keyboard
-
-- Corrected the keyboard layout strategy for fullscreen windows where adjustResize may not shrink the app content.
-- While the IME is open, the WebView host is explicitly resized using the visible display frame and the measured height of the visible fixed rows.
-- The bottom toolbar containing the app's Send button is included in the fixed-height calculation and remains visible directly above the keyboard.
-- Lower control, learning and news rows are temporarily hidden while typing and restored when the keyboard closes.
-- The WebView host returns to weighted full-height layout after the keyboard closes.
-- Device/Gradle build test not run in this environment.
-
-Version 5.48 - Correct Files attachment action
-
-- Reworked the Files toolbar action to select the website's explicit File/Files attachment menu item.
-- The Files action now rejects image-only inputs and camera-capture inputs, preventing it from opening the Photos flow.
-- When the attachment menu is available, Files opens that menu and selects a document/file option.
-- Fallback input selection prefers document-specific accept filters and never intentionally chooses image-only inputs.
-- Added a live report for success/failure to locate the website's file option.
-- The Photos action/flow is not modified.
-- Build and live website interaction test not run in this environment.
-
-Version 5.49 - Match Send row container to button height
-
-- Reduced the Send toolbar container height from 70dp to 64dp to match the 64dp buttons inside it.
-- Updated the bottom-row sizing default to 64dp.
-- Updated vertical separators to 64dp for consistent alignment.
-- Added a one-time preference migration so devices that previously saved the 70dp row height are corrected to 64dp.
-- Existing button actions and ordering are unchanged.
-- Build/device test not run in this environment.
-
-Version 5.50 - Keep Compact Row controls visible while typing
-
-- The Text Size / Compact Row / Fine Compact / scroll / Full Screen control strip is no longer hidden when the Android keyboard opens.
-- The learning ticker and news ticker rows still hide temporarily to free vertical space.
-- The Send toolbar remains reserved above the keyboard by the keyboard-aware layout calculation.
-- The control strip returns to its normal layout state automatically; no new preference is required.
-- Build/device test not run in this environment.
-
-Version 5.51 - Files button opens the actual file picker, not a site link
-
-- Removed logic that clicked visible menu entries labelled Files, which could be anchors/navigation links.
-- The Files action now directly invokes the site's real non-image `input[type=file]`.
-- Image-only and camera-capture inputs remain excluded to keep Files separate from Photos.
-- If the site creates the file input only after opening its attachment popover, only a genuine HTML button is used to open that popover; anchors and menu links are never clicked.
-- If no file input is found, the action reports failure instead of navigating to a link.
-- Build and live site picker test not run in this environment.
-
-
-[2026-12-19] Top project report row
-- Project reports now appear in a dedicated 20dp layout row directly below the top toolbar.\n- The row is translucent (55% alpha) and automatically hides after 3 seconds.
-- It no longer uses a floating overlay, so it does not cover other rows or controls.
-
-
-[2026-12-19] Hourly button light show clock synchronization
-- Hourly light show now checks the Android device local clock at the top of each hour.
-- Added listeners for minute ticks, manual time changes, date changes, and time-zone changes.
-- Re-checks on app resume and recalculates the next local-hour boundary to avoid stale timers.
-- A per-local-hour guard prevents duplicate light shows from overlapping clock callbacks.
-
-
-[2026-12-20] Link download dialog and split Persian media/economy tickers
-- Main-frame HTTP(S) link taps now open the InWorking download dialog, including URLs without file extensions; authentication URLs remain exempt and normal download events still use the existing download flow.
-- The former learning/economy strip is now a two-row vertical group: a Persian broadcaster headline ticker (Afghanistan International, Iran International, BBC Persian, and VOA Persian) above the original learning/economy ticker.
-- Broadcaster headlines are retrieved independently through Google News RSS site searches and displayed with the broadcaster name; existing economic/news ticker content and controls are retained in the lower row.
-- The two-row group remains one Hide/Compact sizing target and defaults to 54dp total height.
-- Hourly/regular news ticker stop control now also pauses/resumes the broadcaster ticker.
-- App version advanced to 5.53 (versionCode 74).
-
-
-[2026-12-20] Google sign-in download-dialog isolation
-- Google account, password, challenge, verification, and OAuth endpoints are now excluded from download handling.
-- POST form submissions are never intercepted as downloads.
-- Authentication responses received by DownloadListener no longer open the download dialog or recovery dialog.
-- Ordinary main-frame HTTP(S) link taps retain the existing download-dialog behavior.
-
-
-[2026-12-20] Fix: broadcaster and existing economy ticker are separate visible rows
-- Removed the shared parent container that could be reduced to 27dp and clip the second row.
-- Added two independent full-width 27dp horizontal rows: broadcaster ticker and the previous learning/economy ticker.
-- Added independent Hide, sizing, and Compact controls for each row.
-- Added a one-time preference migration to restore both rows to 27dp on upgraded installations.
-- Both rows are hidden while the keyboard is open and restored when it closes.
-
-[2026-12-20] InWorking v5.54 continuation update
-- Set the broadcaster subtitles ticker and the learning/economic ticker to independent 14dp rows.
-- Updated sizing defaults and added a one-time preference migration so older saved 27dp values are replaced on existing installs.
-- Added background, parallel auto-translation for non-Persian RSS headlines into Persian using Google's free public translation endpoint; already-Persian headlines and broadcaster labels remain unchanged. Translation failures safely retain the original headline and do not block the UI thread.
-- Extended authentication URL exclusions for Google consent and related account hosts so those navigations are not routed to the download dialog.
-- Preserved the existing Google sign-in/WebView flow, download manager, Cloudflare Worker code, and existing news source lists.
-- Build status: source/static checks completed; Gradle build not run in this environment because Gradle/Android SDK tooling is unavailable.
-
-
-[2026-12-20] v5.55 — Google redirect / false download interception fix
-- Removed main-frame HTTP/HTTPS navigation interception from shouldOverrideUrlLoading.
-- Ordinary page loads and OAuth redirects now remain in WebView; real attachment downloads continue through setDownloadListener.
-- Preserved existing non-HTTP URI handling and existing blob/data download path.
-- Google authentication and account/session implementation were not rewritten.
-
-[2026-12-20] v5.56 — MyCloudBox 1.0
-- Added a standalone D1-only private MyCloudBox Worker and responsive Persian interface.
-- Added Cloudflare > MyCloudBox in InWorking; independently configurable HTTPS origin, launched via Custom Tabs/default browser.
-- All existing AI bridge, Cloudflare management and Google authentication sources preserved.
-- Stores text, links, code and small files in D1; supports metadata search, download, delete, expiring/revocable share links.
-- Authentication requires a separate private BOX_ACCESS_TOKEN. No token is embedded in the code.
-- Content limits: 50 MiB total, 500 items, 1 MiB per file, 64 KiB per text. No R2 subscription required.
-- Node.js/SQLite local API tests and syntax checks passed. Live Cloudflare deployment and Android build remain pending.
-
-MyCloudBox 1.1 — Delete / cleanup (Android version unchanged from 5.56)
-- Added dedicated Delete | تمیزکاری mode with checkbox selection, select-all-current-page, count/size, review and explicit confirmation.
-- Added authenticated bulk-delete endpoint; only explicit, valid item IDs are removed, with their share links revoked. Cancel performs no deletion; no automatic deletion.
-- Existing schema and Android code are unchanged. Existing MyCloudBox users need only deploy the updated standalone index.js.
-- Local API/SQLite and DOM-adapter interaction tests passed. No live deployment or actual browser/device test.
-
-
-2026-12-20 — InWorking 5.57
-- Added a compact local clock and battery-percentage line to the upper portion of the top-row BACK control.
-- Kept the BACK action on the combined control; tapping it still invokes the existing browser back navigation.
-- Refreshes on app resume and every 30 seconds while active; battery data uses ACTION_BATTERY_CHANGED without requesting a new permission.
-- Updated app versionName to 5.57 and versionCode to 78.
-- Added PROJECT_CONTINUITY.md as the self-contained handoff file for future continuation.
-- Build status: not built in this environment (Gradle / Android SDK unavailable); requires Android Studio or CI verification.
+Verification:
+- ZIP archive integrity checked.
+- Android Gradle build/APK compilation and device testing were not performed in this environment.
+- Cloudflare dialogs should be visually checked on-device after installation.

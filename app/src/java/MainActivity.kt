@@ -340,7 +340,7 @@ class MainActivity : Activity() {
         // A temporary report row occupies its own layout space, so it never overlays other controls.
         projectReportRow.visibility = View.GONE
         projectReportRow.alpha = 0.55f
-        root.addView(projectReportRow, LinearLayout.LayoutParams(-1, dp(20)))
+        // The old top report row is intentionally removed; reports use the 10dp strip below loading progress.
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
@@ -369,7 +369,7 @@ class MainActivity : Activity() {
         }
         backStatusInfo = TextView(this).apply {
             text = "--:--  •  --%"
-            textSize = 8f
+            textSize = 11f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -383,8 +383,8 @@ class MainActivity : Activity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
-        backButtonFrame.addView(backStatusInfo, FrameLayout.LayoutParams(-1, dp(15), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, dp(27), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        backButtonFrame.addView(backStatusInfo, FrameLayout.LayoutParams(-1, dp(18), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, dp(25), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         row.addView(backButtonFrame, weight(.66f,43))
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
         row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,43))
@@ -401,7 +401,7 @@ class MainActivity : Activity() {
         }
         progressPlane = TextView(this).apply {
             text = "✈"
-            textSize = 6f
+            textSize = 10f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(30,105,155))
             includeFontPadding = false
@@ -409,8 +409,21 @@ class MainActivity : Activity() {
             elevation = dp(3).toFloat()
         }
         progressTrack.addView(progress, FrameLayout.LayoutParams(-1, dp(2), Gravity.CENTER_VERTICAL))
-        progressTrack.addView(progressPlane, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.CENTER_VERTICAL or Gravity.LEFT))
-        root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(8)))
+        progressTrack.addView(progressPlane, FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER_VERTICAL or Gravity.LEFT))
+        root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(14)))
+        // Four-second white status strip replaces the removed top report row.
+        transientReportView = TextView(this).apply {
+            textSize = 7f
+            includeFontPadding = false
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(Color.rgb(45, 55, 65))
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(3), 0, dp(3), 0)
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            visibility = View.GONE
+        }
+        root.addView(transientReportView, LinearLayout.LayoutParams(-1, dp(10)))
         host = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         root.addView(host, LinearLayout.LayoutParams(-1,0,1f))
 
@@ -809,7 +822,7 @@ class MainActivity : Activity() {
         progressTrack.post {
             val available = (progressTrack.width - dp(8)).coerceAtLeast(0)
             progressPlane.translationX = available * (p / 100f)
-            progressPlane.translationY = -dp(2).toFloat()
+            progressPlane.translationY = 0f
         }
     }
 
@@ -1929,7 +1942,7 @@ class MainActivity : Activity() {
               b.innerText, b.getAttribute('aria-label'), b.getAttribute('title'),
               b.getAttribute('data-testid')
             ].join(' ').toLowerCase();
-            return /attach|attachment|add files|composer-plus-btn|پیوست|افزودن/.test(t);
+            return /^(files?|browse files?)$/.test((b.innerText || '').trim().toLowerCase()) || /attach|attachment|add files|composer-plus-btn|پیوست|افزودن/.test(t);
           });
           if (!opener) return false;
           opener.click();
@@ -2859,14 +2872,15 @@ class MainActivity : Activity() {
             projectReportText.text = "گزارش: $cleanMessage"
             projectReportText.isSelected = true
 
-            // The report uses a dedicated layout row (not an overlay), is translucent,
-            // and disappears after three seconds without covering neighboring rows.
-            homeProjectReportRow.alpha = 0.55f
-            homeProjectReportRow.visibility = View.VISIBLE
-            transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
-            val hideTask = Runnable { homeProjectReportRow.visibility = View.GONE }
-            transientReportHideTask = hideTask
-            projectReportHandler.postDelayed(hideTask, 3_000L)
+            // Show the latest report in the slim white strip below the page loader for four seconds.
+            transientReportView?.let { strip ->
+                strip.text = cleanMessage
+                strip.visibility = View.VISIBLE
+                transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
+                val hideTask = Runnable { strip.visibility = View.GONE }
+                transientReportHideTask = hideTask
+                projectReportHandler.postDelayed(hideTask, 4_000L)
+            }
         }
     }
 
@@ -3155,13 +3169,29 @@ class MainActivity : Activity() {
 
     /** Expand Cloudflare-related dialogs to the largest usable app-window area. */
     private fun expandCloudflareDialog(dialog: AlertDialog) {
+        fun outline(view: View) {
+            when (view) {
+                is EditText -> {
+                    val bg = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.WHITE); setStroke(dp(1), Color.rgb(105, 125, 145)); cornerRadius = dp(5).toFloat()
+                    }
+                    view.background = bg
+                    view.setPadding(dp(8), view.paddingTop.coerceAtLeast(dp(5)), dp(8), view.paddingBottom.coerceAtLeast(dp(5)))
+                }
+                is Button -> {
+                    val bg = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(248, 250, 252)); setStroke(dp(1), Color.rgb(90, 115, 140)); cornerRadius = dp(5).toFloat()
+                    }
+                    view.background = bg
+                }
+                is ViewGroup -> for (i in 0 until view.childCount) outline(view.getChildAt(i))
+            }
+        }
         dialog.window?.let { window ->
-            window.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT
-            )
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
+        dialog.window?.decorView?.let { outline(it) }
     }
 
     private fun configureAiBridge() {
@@ -4067,7 +4097,11 @@ class MainActivity : Activity() {
                 minHeight = dp(48)
                 isClickable = true
                 isFocusable = true
-                setBackgroundResource(android.R.drawable.list_selector_background)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(250, 252, 254))
+                    setStroke(dp(1), Color.rgb(105, 125, 145))
+                    cornerRadius = dp(5).toFloat()
+                }
                 setOnClickListener { dialog.dismiss(); onSelected(index) }
             }
             rows.addView(row, LinearLayout.LayoutParams(-1, -2))
