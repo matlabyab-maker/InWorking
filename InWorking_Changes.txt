@@ -1,20 +1,26 @@
-InWorking 5.60 — Change Report
+InWorking 5.61 — Build Error Correction
 
-Implemented in source:
-1. Cloudflare window controls now have visible borders: menu/action rows, buttons, and editable text fields receive outlined rounded boundaries.
-2. Removed the old report bar from the top of the home screen. The latest report/status message is displayed in a white 10dp strip directly below the page-loading progress bar for four seconds. Report history storage and its history screen are preserved.
-3. The economic/learning ticker remains immediately above the four-row news ticker block. Existing news ticker controls and content are preserved.
-4. Version updated to 5.60 (versionCode 81).
+Reported errors fixed in source:
+- MainActivity.kt:3187:20 — Unresolved reference ViewGroup
+- MainActivity.kt:3187:56 — Unresolved reference childCount
+- MainActivity.kt:3187:81 — Unresolved reference getChildAt
+
+Cause and correction:
+- The Cloudflare dialog outline helper recursively visits child views. Its `is ViewGroup` branch requires the Android `ViewGroup` class import.
+- Added `import android.view.ViewGroup` to MainActivity.kt. This resolves the missing type and the dependent childCount/getChildAt references.
+
+Version:
+- Updated from 5.60 (versionCode 81) to 5.61 (versionCode 82).
 
 Build-effective files changed:
 - app/src/java/MainActivity.kt
 - app/build.gradle
 
-Project continuity/documentation changed:
+Project continuity files updated:
 - PROJECT_CONTINUITY.md
 - InWorking_Changes.txt
 
 Verification:
-- ZIP archive integrity checked.
-- Android Gradle build/APK compilation and device testing were not performed in this environment.
-- Cloudflare dialogs should be visually checked on-device after installation.
+- Source import and version values checked.
+- ZIP archive integrity checked after packaging.
+- Android Gradle/APK build and device testing were not performed in this environment. The reported source error is corrected, but a successful CI build remains to be confirmed.

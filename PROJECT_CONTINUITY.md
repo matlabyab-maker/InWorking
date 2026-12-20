@@ -88,3 +88,11 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 
 ## Build and test status for 5.60
 - Source edits and ZIP integrity were checked. Android Gradle/APK build and on-device verification were not available in this environment; do not describe this version as build-verified or device-tested.
+
+
+## Latest build-error correction (5.61)
+- Fixed the reported Kotlin compilation errors at `MainActivity.kt:3187` by importing `android.view.ViewGroup`. The recursive Cloudflare dialog-outline helper uses `ViewGroup.childCount` and `getChildAt`; the missing import caused all three unresolved-reference errors.
+- App version changed from 5.60 / code 81 to 5.61 / code 82.
+
+## Build and test status for 5.61
+- Confirmed the missing import is present in source and checked ZIP integrity after packaging. A full Android Gradle/APK build and device test were not available here; the reported compile failure is addressed at source level but a successful CI build is not yet confirmed.
