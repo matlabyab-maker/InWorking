@@ -1,0 +1,9 @@
+name = "mycloudbox"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "BOX_DB"
+database_name = "mycloudbox"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

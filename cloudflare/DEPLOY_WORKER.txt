@@ -1,0 +1,18 @@
+InWorking Cloudflare Worker update — safe deployment notes
+
+1. Before changing anything, download/export the currently deployed Worker source as a backup.
+2. Open the existing Worker in Cloudflare Dashboard and replace its source with this complete index.js. Do not create a new Worker.
+3. Keep the existing Secret named APP_ACCESS_TOKEN unchanged. Do not paste token values into source code.
+4. Keep the existing Workers AI binding named AI. No new binding is required by this update.
+5. Keep any existing CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets as they are.
+6. Deploy, then test the existing /health route from InWorking before testing file analysis.
+7. In InWorking 5.18, open Cloudflare Answer > Choose file and test first with a small TXT file.
+
+IMPORTANT LIMITS IN THIS PHASE
+- App upload limit: 3.5 MB per file.
+- Plain text/code formats can be sent to Workers AI for analysis.
+- JPG/JPEG, PNG and WEBP use the existing Vision model.
+- ZIP and TAR: this phase reads only the archive inventory (file names and sizes); it does not extract inner files.
+- RAR, 7Z, GZIP and other archive types are recognized but not unpacked.
+- PDF/Office formats are recognized but their text is not extracted in this phase.
+- The Worker source is provided for review; it has NOT been deployed automatically.
