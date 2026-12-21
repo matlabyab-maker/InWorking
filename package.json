@@ -1,0 +1,1 @@
+{"name":"mycloudbox","version":"1.3.2","private":true,"type":"module","scripts":{"test":"node --test test.mjs","dev":"wrangler dev --local"},"devDependencies":{"wrangler":"^4.0.0"}}
