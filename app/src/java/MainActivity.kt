@@ -493,10 +493,6 @@ class MainActivity : Activity() {
             button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
             LinearLayout.LayoutParams(0, -1, 0.95f)
         )
-        lateinit var numberTextButton: Button
-        numberTextButton = button("Text Phrases", 9f, Color.rgb(255,232,170)) { showNumberTextPanel(numberTextButton) }
-        numberTextButton.contentDescription = "Show the 17 longest multi-word FastKeysWork phrases in two columns"
-        homeControlStrip.addView(numberTextButton, LinearLayout.LayoutParams(0, -1, 0.92f))
         val chatGptButton = button("ChatGPT", 9f, Color.rgb(255,205,145)) {
             address.setText("https://chatgpt.com/")
             navigate()
@@ -509,12 +505,12 @@ class MainActivity : Activity() {
         homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 1.05f))
         controlStatusInfo = TextView(this).apply {
             text = "--:--:--"
-            textSize = 27f
+            textSize = 17f
             includeFontPadding = false
-            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isSingleLine = true
-            setPadding(dp(3), 0, dp(1), 0)
+            setPadding(dp(1), 0, dp(1), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(75, 91, 105)); cornerRadius = dp(4).toFloat()
                 setStroke(dp(1), Color.rgb(205, 218, 225))
@@ -523,7 +519,7 @@ class MainActivity : Activity() {
         }
         batteryStatusInfo = TextView(this).apply {
             text = "▰ --%"
-            textSize = 24f
+            textSize = 15f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -535,15 +531,12 @@ class MainActivity : Activity() {
             }
             contentDescription = "درصد شارژ باتری"
         }
-        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(1), 0, dp(1), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.15f).apply { setMargins(dp(1), 0, dp(1), 0) })
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.15f).apply { setMargins(dp(3), 0, dp(3), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
         // Status fields are re-positioned after Hide is added below, on the right side in RTL.
-        // Place the new dropdown immediately to the right of Text Size in RTL layouts.
-        homeControlStrip.removeView(numberTextButton)
-        homeControlStrip.addView(numberTextButton, 2)
         homeControlStrip.addView(
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
@@ -587,7 +580,18 @@ class MainActivity : Activity() {
         // RTL order: clock and battery are at the right of Hide.
         homeControlStrip.addView(controlStatusInfo, 0)
         homeControlStrip.addView(batteryStatusInfo, 1)
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(38)))
+        // Compact control row: keep every button within the fixed 28dp strip.
+        for (i in 0 until homeControlStrip.childCount) {
+            val child = homeControlStrip.getChildAt(i)
+            if (child is Button) {
+                child.setPadding(dp(2), 0, dp(2), 0)
+                child.isSingleLine = true
+                child.includeFontPadding = false
+                child.minHeight = 0
+                child.minimumHeight = 0
+            }
+        }
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(28)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.

@@ -188,3 +188,7 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 
 ## تغییرات نسخه 5.76
 نام فایل خروجی Save Page در قالب‌های HTML، TXT، PDF و JPG شامل تاریخ و ساعت محلی با الگوی `YYYY-MM-DD_HH-mm-ss` است.
+
+
+## نسخه 5.77
+تغییرات رابط کاربری: ردیف کنترل بالایی 28dp، حذف Text Phrases، باریک‌تر شدن کادرهای ساعت و باتری و تنظیم اندازه نوشته‌ها برای جلوگیری از بیرون‌زدگی.
