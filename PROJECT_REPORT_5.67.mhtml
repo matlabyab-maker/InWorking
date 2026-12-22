@@ -1,0 +1,8 @@
+From: <Saved by InWorking>
+Subject: InWorking 5.67 — گزارش تغییرات
+Date: 2026-12-22
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش InWorking 5.67</title></head><body style="font-family:Tahoma,Arial;line-height:1.9;margin:12px"><h2>گزارش تغییرات InWorking 5.67</h2><ul><li>دکمه ChatGPT از ردیف نوار آدرس به ردیف کنترل‌ها و کنار Hide منتقل شد.</li><li>لمس کوتاه دکمه، ChatGPT را در WebView باز می‌کند؛ لمس طولانی، Custom Tabs را اجرا می‌کند.</li><li>ارتفاع ردیف آدرس از 33dp به 22dp کاهش یافت؛ ارتفاع اجزای اصلی آن از 32dp به 21dp تنظیم شد.</li><li>نسخه: 5.67؛ versionCode: 88.</li></ul><p><b>وضعیت:</b> تغییرات سورس اعمال شده‌اند. Build و آزمایش روی دستگاه انجام نشده‌اند.</p></body></html>

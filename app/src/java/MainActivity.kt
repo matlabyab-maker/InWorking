@@ -78,8 +78,43 @@ class MainActivity : Activity() {
     private var pageScrollUpNext = true
     private var immersiveNavigationEnabled = false
     private lateinit var tabsButton: Button
-    private lateinit var backStatusInfo: TextView
     private lateinit var controlStatusInfo: TextView
+    private lateinit var batteryStatusInfo: TextView
+    private var numberTextPopup: android.widget.PopupWindow? = null
+    private var numberTextTypedWord: String = ""
+    private val numberTextScrollViews = mutableListOf<android.widget.ScrollView>()
+    private val numberTextCandidateViews = mutableListOf<Pair<String, TextView>>()
+    private val numberTextItems = (listOf(
+        "در فایل app/build.gradle باید تنظیمات Java و Kotlin هر دو روی نسخه 17 قرار بگیرند (در صورت لزوم)",
+        "پروژه این ساختار را بیار برای دانلود", "ادامه این پروژه اگر ممکنه لطفاً 🦾🌹",
+        "حالا بیا این کار را انجام بده :", "اینکه لینکش خراب است !",
+        "از روش ** برای فایل .yml در پوشه workflows استفاده کن", "موارد تازه برای پیگیری در این پروژه :",
+        "پروژه را دوباره بررسی کامل کن", "تاریخچه گفتگوی این پروژه",
+        "حالا می خواهم یک پروژه برایم کدنویسی کنی", "خطاهای این ورژن :", "متن کامل بده",
+        "پاسخ Cloudflare :", "کار بعدی را شروع کنید", "ابزارت درست شد ؟", "لطفاً درستش کن",
+        "غیرفعال است !", "بیار دانلود", "اصلاحش کن", "انجام بده", "آفرین به شما",
+        "Cloudflare", "InWorking", "Worker", "GitHubb", "نوار", "دکمه های", "دکمه",
+        "کلیدهای", "کلید", "چطور", "چجور", "چکار کنم ؟", "همه را", "همه", "تا اینجا",
+        "اینجا", "برای", "که", "چه", "و", "به", "تو", "متن متنهای", "رنگی", "ردیف",
+        "ردیفهای", "دسترسی", "پیدا", "پنهان", "موارد", "فارسی", "انگلیسی", "تاریخچه",
+        "تاریخ", "امروز", "فردا", "ساعت", "دقیقاً", "دفعه", "چرا ؟", "در", "من",
+        "گفتگوی", "گفتگو", "توان", "اینکه لینکش خراب است !", "غیرفعال است !", "ویژه",
+        "بررسی", "کن", "بکن", "بفرمایید", "نتیجه", "ویرایشگر", "ویرایش", "درهمی",
+        "همچنین", "همچنان", "مقدار برابر", "برابر", "مقدار", "پر از", "آنجا", "تمرین",
+        "تنظیمات", "تنظیم", "پایین", "بالایی", "جور باشند", "ناجورند", "باشد", "بله", "نه",
+        "اینها", "آنها را", "آنها", "نشانک", "پیام", "چت", "اولی", "اول", "دوم", "دومی",
+        "باهم", "دوتا", "تکی", "همراه", "بسازش", "پروژه", "ترتیب", "تذکر :", "ادامه بده",
+        "بزرگترین", "کوچکترین", "انتقال", "شرایط", "چیدمان", "کمتر", "بیشتر", "مرحله", "لیست",
+        "سلام", "عزیزم", "خوبی", "ممنون", "خواهش می‌کنم",
+        "[قطعی]", "انتخاب", "شماره", "خوب", "بد", "قرار", "همراه", "شبیه", "متفاوت",
+        "متنوع", "تفاوت", "چجوری ؟", "کمک", "کدخواهی", "از",
+        "قرار بده", "بساز", "بعضی", "عکس", "اندازه", "بررسی کن", "مورد", "جدول",
+        "مناسب", "تمیز", "مرتب", "بالا", "پایین", "وارد", "کمتر", "بیشتر", "ساخت",
+        "مرحله", "لیست", "تنظیمات", "تنظیم", "ردیفهای", "همین جوری خوب است",
+        "اینجوری نباشد", "اینجوری", "فقط", "مراحل", "رد می کنم", "اطراف", "سمت",
+        "پوشه", "نمودار", "کلیدها", "درون", "کن", "رنگ", "فایلهای", "فایل", "؟",
+        "فضا", "متوسط", "دارد", "نمی شود", "تنها", "عادی", "کادر", "قرار", "شبیه"
+    )).distinct().sortedByDescending { it.length }
     private val backStatusHandler = Handler(Looper.getMainLooper())
     private val backStatusTask = object : Runnable {
         override fun run() {
@@ -280,27 +315,17 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
-        top.addView(address, weight(1.22f, 32))
-        top.addView(button("GO", 14f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,32))
-        val chatGptButton = button("ChatGPT", 10f, Color.rgb(255,205,145)) {
-            address.setText("https://chatgpt.com/")
-            navigate()
-        }
-        chatGptButton.contentDescription = "ChatGPT؛ لمس کوتاه برای WebView و لمس طولانی برای Custom Tabs"
-        chatGptButton.setOnLongClickListener {
-            openChatGPTInCustomTab()
-            true
-        }
-        top.addView(chatGptButton, weight(.48f,32))
-        downloadsButton = button("Downloads", 10f, Color.rgb(255,247,208)) { downloads() }
-        top.addView(downloadsButton, weight(.48f,32))
+        top.addView(address, weight(1.22f, 21))
+        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,21))
+        downloadsButton = button("Downloads", 9f, Color.rgb(255,247,208)) { downloads() }
+        top.addView(downloadsButton, weight(.48f,21))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
         top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,32))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
             LinearLayout.LayoutParams(dp(1), dp(24)))
         top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,32))
         homeTopRow = top
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(33)))
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(22)))
 
         // Project report ticker: fixed directly beneath the address bar.
         val projectReportRow = LinearLayout(this).apply {
@@ -367,14 +392,6 @@ class MainActivity : Activity() {
                 getDrawable(android.R.drawable.list_selector_background)
             } else null
         }
-        backStatusInfo = TextView(this).apply {
-            text = "--:--  •  --%"
-            textSize = 11f
-            includeFontPadding = false
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            isSingleLine = true
-        }
         val backLabel = TextView(this).apply {
             text = "BACK"
             textSize = 14f
@@ -383,8 +400,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
-        backButtonFrame.addView(backStatusInfo, FrameLayout.LayoutParams(-1, dp(18), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, dp(25), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         row.addView(backButtonFrame, weight(.66f,43))
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
         row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,38))
@@ -475,28 +491,62 @@ class MainActivity : Activity() {
             button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
+        lateinit var numberTextButton: Button
+        numberTextButton = button("عدد تکست", 9f, Color.rgb(255,232,170)) { showNumberTextPanel(numberTextButton) }
+        numberTextButton.contentDescription = "نمایش متن‌ها و جمله‌های FastKeysWork در دو ستون"
+        homeControlStrip.addView(numberTextButton, LinearLayout.LayoutParams(0, -1, 0.92f))
         homeControlStrip.addView(
             button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
             LinearLayout.LayoutParams(0, -1, 0.72f)
         )
+        val chatGptButton = button("ChatGPT", 9f, Color.rgb(255,205,145)) {
+            address.setText("https://chatgpt.com/")
+            navigate()
+        }
+        chatGptButton.contentDescription = "پیوند صفحه ChatGPT؛ لمس کوتاه برای WebView و لمس طولانی برای Custom Tabs"
+        chatGptButton.setOnLongClickListener {
+            openChatGPTInCustomTab()
+            true
+        }
+        homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 0.78f))
         controlStatusInfo = TextView(this).apply {
-            text = "--:--:-- • --%"
+            text = "--:--:--"
             textSize = 9f
             includeFontPadding = false
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255,255,255))
+            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            setTextColor(Color.WHITE)
             isSingleLine = true
-            setPadding(dp(3), 0, dp(3), 0)
+            setPadding(dp(3), 0, dp(1), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(75, 91, 105))
-                cornerRadius = dp(4).toFloat()
+                setColor(Color.rgb(75, 91, 105)); cornerRadius = dp(4).toFloat()
                 setStroke(dp(1), Color.rgb(205, 218, 225))
             }
-            contentDescription = "ساعت و درصد شارژ باتری"
+            contentDescription = "ساعت دستگاه"
         }
-        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, dp(23), 1.0f).apply {
-            setMargins(dp(2), 0, dp(2), 0)
-        })
+        batteryStatusInfo = TextView(this).apply {
+            text = "▰ --%"
+            textSize = 8f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            isSingleLine = true
+            setPadding(dp(2), 0, dp(2), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(75, 91, 105)); cornerRadius = dp(4).toFloat()
+                setStroke(dp(1), Color.rgb(205, 218, 225))
+            }
+            contentDescription = "درصد شارژ باتری"
+        }
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, dp(23), 0.88f).apply { setMargins(dp(4), 0, dp(1), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, dp(23), 0.64f).apply { setMargins(dp(3), 0, dp(4), 0) })
+        // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
+        homeControlStrip.removeView(controlStatusInfo)
+        homeControlStrip.removeView(batteryStatusInfo)
+        homeControlStrip.addView(controlStatusInfo, 0)
+        homeControlStrip.addView(batteryStatusInfo, 1)
+        // Place the new dropdown immediately to the right of Text Size in RTL layouts.
+        homeControlStrip.removeView(numberTextButton)
+        homeControlStrip.addView(numberTextButton, 2)
         homeControlStrip.addView(
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
@@ -875,6 +925,7 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         web.addJavascriptInterface(BlobDownloadBridge(), "InWorkingDownloadBridge")
         web.addJavascriptInterface(OtpConsentBridge(web), "InWorkingOtpBridge")
+        web.addJavascriptInterface(NumberTextBridge(), "InWorkingNumberTextBridge")
         web.setOnScrollChangeListener { _, _, _, _, _ ->
             if (isActive(web)) updateScrollButtonState(web)
         }
@@ -896,6 +947,7 @@ class MainActivity : Activity() {
                 installBlobDownloadSupport(web)
                 installScrollSupport(web)
                 installOtpDetection(web)
+                installNumberTextInputTracking(web)
                 applyWebFont(web)
                 if (isActive(web)) { updateProjectReport("بارگذاری صفحه کامل شد"); updatePageLoadingProgress(100); progress.postDelayed({ if(progress.progress==100) progress.visibility=View.GONE; progressPlane.visibility=View.GONE },250); u?.takeIf { it != "about:blank" }?.let { address.setText(it); prefs.edit().putString("last",it).apply(); recordHistory(it) }; updateTitle() }
             }
@@ -1837,17 +1889,129 @@ class MainActivity : Activity() {
         return tabsStrip.getChildAt(index).left
     }
     private fun navigate(){ var u=address.text.toString().trim(); if(u.isEmpty())return; if(!u.contains("://")) u=if(u.contains(".")&&!u.contains(" "))"https://$u" else "https://www.google.com/search?q="+Uri.encode(u); current()?.let { it.settings.userAgentString = userAgentForUrl(u); it.loadUrl(u) }; address.clearFocus() }
+    private inner class NumberTextBridge {
+        @android.webkit.JavascriptInterface
+        fun onText(value: String?) {
+            runOnUiThread {
+                val raw = value.orEmpty().trim()
+                numberTextTypedWord = raw.substringAfterLast(Regex("[\\s\\p{Punct}]+"), raw).take(40)
+                refreshNumberTextHighlights()
+            }
+        }
+    }
+
+    private fun installNumberTextInputTracking(web: WebView) {
+        val script = """(function(){
+          if(window.__iwNumberTextTracking) return; window.__iwNumberTextTracking=true;
+          function report(e){try{
+            var t=e && e.target; var value='';
+            if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA')) value=t.value||'';
+            else if(t && t.isContentEditable) value=t.innerText||t.textContent||'';
+            else { var a=document.activeElement; if(a) value=(a.value||a.innerText||a.textContent||''); }
+            if(window.InWorkingNumberTextBridge) window.InWorkingNumberTextBridge.onText(String(value).split(/\s+/).pop()||'');
+          }catch(_){}}
+          document.addEventListener('input',report,true); document.addEventListener('keyup',report,true);
+          document.addEventListener('focusin',report,true);
+        })();"""
+        web.evaluateJavascript(script, null)
+    }
+
+    private fun showNumberTextPanel(anchor: View) {
+        numberTextPopup?.dismiss()
+        numberTextCandidateViews.clear(); numberTextScrollViews.clear()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(255, 250, 224)); setStroke(dp(2), Color.rgb(190, 150, 70))
+            }
+        }
+        val sorted = numberTextItems.sortedByDescending { it.length }
+        val columns = listOf(sorted.filterIndexed { i, _ -> i % 2 == 0 }, sorted.filterIndexed { i, _ -> i % 2 == 1 })
+        columns.forEachIndexed { columnIndex, values ->
+            val scroll = android.widget.ScrollView(this).apply {
+                isFillViewport = true; isVerticalScrollBarEnabled = true
+                setBackgroundColor(if (columnIndex == 0) Color.rgb(255, 255, 245) else Color.rgb(255, 248, 224))
+            }
+            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(2), dp(2), dp(2)) }
+            values.forEach { value ->
+                val item = TextView(this).apply {
+                    text = value; gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL
+                    textSize = 13f; includeFontPadding = false; setTextColor(Color.rgb(16,43,101))
+                    setPadding(dp(5), dp(7), dp(5), dp(7)); minHeight = dp(40)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.WHITE); setStroke(dp(1), Color.rgb(220,205,160)); cornerRadius = dp(5).toFloat()
+                    }
+                    setOnClickListener { insertNumberText(value); numberTextPopup?.dismiss(); numberTextPopup = null }
+                }
+                list.addView(item, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                numberTextCandidateViews.add(value to item)
+            }
+            scroll.addView(list, android.view.ViewGroup.LayoutParams(-1, -2))
+            panel.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+            numberTextScrollViews.add(scroll)
+        }
+        val height = (host.height.takeIf { it > dp(180) } ?: (resources.displayMetrics.heightPixels * 0.62f).toInt()).coerceAtMost(resources.displayMetrics.heightPixels - dp(100))
+        val popup = android.widget.PopupWindow(panel, resources.displayMetrics.widthPixels - dp(8), height, false).apply {
+            elevation = dp(12).toFloat(); isFocusable = false; isTouchable = true; isOutsideTouchable = true
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            setOnDismissListener { if (numberTextPopup === this) numberTextPopup = null }
+        }
+        numberTextPopup = popup
+        val loc = IntArray(2); host.getLocationOnScreen(loc)
+        popup.showAtLocation(homeRootView, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, loc[1])
+        refreshNumberTextHighlights()
+    }
+
+    private fun refreshNumberTextHighlights() {
+        if (numberTextCandidateViews.isEmpty()) return
+        val query = numberTextTypedWord.trim().lowercase(Locale.ROOT)
+        var firstMatch: Pair<String, TextView>? = null
+        numberTextCandidateViews.forEach { (value, view) ->
+            val match = query.length >= 1 && value.lowercase(Locale.ROOT).startsWith(query)
+            view.setTextColor(if (match) Color.rgb(235, 105, 0) else Color.rgb(16, 43, 101))
+            (view.background as? android.graphics.drawable.GradientDrawable)?.setColor(
+                if (match) Color.rgb(255, 238, 80) else Color.WHITE
+            )
+            if (match && firstMatch == null) firstMatch = value to view
+        }
+        firstMatch?.second?.post {
+            val matchedView = firstMatch?.second ?: return@post
+            val scroll = numberTextScrollViews.firstOrNull { candidate ->
+                var parent: android.view.ViewParent? = matchedView.parent
+                while (parent != null) { if (parent === candidate) return@firstOrNull true; parent = parent.parent }
+                false
+            }
+            scroll?.smoothScrollTo(0, (matchedView.top - scroll.height / 2 + matchedView.height / 2).coerceAtLeast(0))
+        }
+    }
+
+    private fun insertNumberText(value: String) {
+        val web = current() ?: return
+        val encoded = org.json.JSONObject.quote(value)
+        val script = """(function(){var e=document.activeElement;if(!e)return false;
+          if(e.isContentEditable){document.execCommand('insertText',false,$encoded);return true;}
+          if(e.tagName==='INPUT'||e.tagName==='TEXTAREA'){
+            var s=(typeof e.selectionStart==='number')?e.selectionStart:e.value.length;
+            var end=(typeof e.selectionEnd==='number')?e.selectionEnd:s;
+            var v=e.value||''; var before=v.slice(0,s); var start=before.search(/[^\s]*$/); if(start<0)start=s;
+            e.setRangeText($encoded,start,end,'end'); e.dispatchEvent(new Event('input',{bubbles:true})); return true;
+          } return false;})()"""
+        web.evaluateJavascript(script, null)
+    }
+
     private fun updateBackStatusInfo() {
-        if (!::backStatusInfo.isInitialized) return
+        if (!::controlStatusInfo.isInitialized) return
         val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
         val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
-        val statusText = if (percent >= 0) "$clock  •  $percent%" else "$clock  •  --%"
-        backStatusInfo.text = statusText
-        if (::controlStatusInfo.isInitialized) controlStatusInfo.text = statusText
-        backStatusInfo.contentDescription = "ساعت $clock، شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
+        controlStatusInfo.text = clock
+        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.text = if (percent >= 0) "▰ $percent%" else "▰ --%"
+        controlStatusInfo.contentDescription = "ساعت $clock"
+        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.contentDescription = "شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
     }
 
     private fun back(){ current()?.let{if(it.canGoBack())it.goBack()} }
@@ -6892,42 +7056,31 @@ class MainActivity : Activity() {
         val targets = mutableListOf<Button>()
         fun collect(view: View) {
             if (view is Button) targets.add(view)
-            if (view is android.view.ViewGroup) {
-                for (i in 0 until view.childCount) collect(view.getChildAt(i))
-            }
+            if (view is android.view.ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i))
         }
         collect(homeRootView)
-        val palette = intArrayOf(
-            Color.rgb(255, 70, 70), Color.rgb(255, 170, 40), Color.rgb(255, 235, 70),
-            Color.rgb(70, 210, 120), Color.rgb(50, 190, 240), Color.rgb(100, 110, 255),
-            Color.rgb(205, 90, 235)
-        )
-        targets.distinct().forEachIndexed { index, button ->
-            val drawable = button.background?.mutate() as? android.graphics.drawable.GradientDrawable ?: return@forEachIndexed
-            val original = (button.tag as? Int) ?: Color.LTGRAY
+        targets.distinct().forEach { button ->
+            val originalText = (button.tag as? Int) ?: Color.rgb(20, 52, 76)
             val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 10_000L
-                repeatCount = 0
-                addUpdateListener { animation ->
-                    val phase = ((animation.animatedFraction * 7f).toInt() + index) % palette.size
-                    drawable.setColor(palette[phase])
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                addUpdateListener { value ->
+                    button.setTextColor(if (value.animatedFraction > 0.35f) Color.rgb(255, 125, 0) else originalText)
                 }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: android.animation.Animator) {
-                        drawable.setColor(original)
-                    }
-                    override fun onAnimationCancel(animation: android.animation.Animator) {
-                        drawable.setColor(original)
-                    }
+                    override fun onAnimationEnd(animation: android.animation.Animator) { button.setTextColor(originalText) }
+                    override fun onAnimationCancel(animation: android.animation.Animator) { button.setTextColor(originalText) }
                 })
             }
             animator.start()
+            button.postDelayed({ animator.cancel(); button.setTextColor(originalText) }, 10_000L)
         }
     }
 
     private fun button(label:String,size:Float,bg:Int,action:()->Unit)=Button(this).apply {
         text=label
-        tag=bg // Keep the original colour for the hourly light-show restore (API 23 compatible).
+        tag=Color.rgb(20,52,76) // Original text colour for the hourly orange blink.
         textSize=size
         isAllCaps=false
         setTextColor(Color.rgb(20,52,76))
