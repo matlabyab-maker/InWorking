@@ -536,21 +536,23 @@ class MainActivity : Activity() {
                 private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                 override fun draw(canvas: android.graphics.Canvas) {
                     val b = bounds
+                    val w = b.width().toFloat()
                     val h = b.height().toFloat()
-                    val body = android.graphics.RectF(b.left.toFloat(), b.top + h * .22f, b.left + h * 1.55f, b.bottom - h * .22f)
+                    // Vertical battery: terminals at the top, charge fills upward from the bottom.
+                    val body = android.graphics.RectF(b.left + w * .22f, b.top + h * .12f, b.right - w * .22f, b.bottom.toFloat())
                     paint.style = android.graphics.Paint.Style.STROKE
                     paint.strokeWidth = dp(1).toFloat()
                     paint.color = Color.WHITE
-                    canvas.drawRoundRect(body, h * .22f, h * .22f, paint)
+                    canvas.drawRoundRect(body, w * .18f, w * .18f, paint)
                     paint.style = android.graphics.Paint.Style.FILL
-                    canvas.drawRect(body.right, body.centerY() - h * .13f, body.right + h * .16f, body.centerY() + h * .13f, paint)
-                    val fillWidth = (body.width() - dp(3)) * (batteryPercentForIcon / 100f)
-                    canvas.drawRoundRect(android.graphics.RectF(body.left + dp(1), body.top + dp(1), body.left + dp(1) + fillWidth, body.bottom - dp(1)), h * .12f, h * .12f, paint)
+                    canvas.drawRect(body.centerX() - w * .13f, b.top.toFloat(), body.centerX() + w * .13f, body.top + dp(2), paint)
+                    val fillHeight = (body.height() - dp(3)) * (batteryPercentForIcon / 100f)
+                    canvas.drawRoundRect(android.graphics.RectF(body.left + dp(1), body.bottom - dp(1) - fillHeight, body.right - dp(1), body.bottom - dp(1)), w * .10f, w * .10f, paint)
                 }
                 override fun setAlpha(alpha: Int) { paint.alpha = alpha }
                 override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
                 override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
-            }.apply { setBounds(0, 0, dp(13), dp(12)) }
+            }.apply { setBounds(0, 0, dp(12), dp(16)) }
             setCompoundDrawables(null, null, pencilBattery, null)
             compoundDrawablePadding = dp(1)
             textSize = 13f
@@ -2931,17 +2933,20 @@ class MainActivity : Activity() {
                 prefs.edit().putStringSet("home_compact_rows", selected.toSet()).apply()
                 applyCompactRows()
             }
-            .setPositiveButton("بستن", null)
-            .setNeutralButton("عادی‌سازی همه", null)
+            .setPositiveButton("انتخاب همه", null)
+            .setNegativeButton("عدم انتخاب همه", null)
+            .setNeutralButton("بستن", null)
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            fun updateSelection(selectAll: Boolean) {
                 selected.clear()
-                prefs.edit().putStringSet("home_compact_rows", emptySet()).apply()
+                if (selectAll) targets.forEach { selected.add(it.key) }
+                prefs.edit().putStringSet("home_compact_rows", selected.toSet()).apply()
+                targets.indices.forEach { index -> dialog.listView.setItemChecked(index, selectAll) }
                 applyCompactRows()
-                dialog.dismiss()
-                toast("ارتفاع همه ردیف‌ها به حالت عادی برگشت")
             }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { updateSelection(true) }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { updateSelection(false) }
         }
         dialog.show()
     }
@@ -6119,21 +6124,23 @@ class MainActivity : Activity() {
                 prefs.edit().putBoolean("home_visible_${target.key}", isChecked).apply()
                 if (target.key.startsWith("news")) updateNewsPanelHeight()
             }
-            .setPositiveButton("نمایش همه", null)
-            .setNegativeButton("بستن", null)
+            .setPositiveButton("انتخاب همه", null)
+            .setNegativeButton("عدم انتخاب همه", null)
+            .setNeutralButton("بستن", null)
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            fun updateVisibility(showAll: Boolean) {
                 val editor = prefs.edit()
-                targets.forEach { target ->
-                    target.view.visibility = View.VISIBLE
-                    editor.putBoolean("home_visible_${target.key}", true)
+                targets.forEachIndexed { index, target ->
+                    target.view.visibility = if (showAll) View.VISIBLE else View.GONE
+                    editor.putBoolean("home_visible_${target.key}", showAll)
+                    dialog.listView.setItemChecked(index, showAll)
                 }
                 editor.apply()
                 updateNewsPanelHeight()
-                dialog.dismiss()
-                toast("همه بخش‌های قابل‌مدیریت نمایش داده شدند")
             }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { updateVisibility(true) }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { updateVisibility(false) }
         }
         dialog.show()
     }
