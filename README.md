@@ -169,3 +169,11 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - Control-strip height increased from 31dp to 38dp so the requested larger clock and battery text has vertical room.
 - Preserved the 5.72 width settings: Full Screen = Hide (0.95), ChatGPT = 1.05, down arrow = 0.85.
 - Build and device verification remain pending.
+
+
+## Version 5.74 changes
+- Moved Hide into the row containing the up/down page-scroll arrows.
+- Clock and battery remain on that same row, placed at the right of Hide in RTL layout.
+- At each local hour boundary, only the clock card blinks briefly; other buttons no longer receive the hourly light show.
+- Kept the top-row clock/battery updater independent; the Back control remains at its normal label and behavior.
+- Build and device verification remain pending.

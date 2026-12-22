@@ -154,3 +154,11 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - Control strip height is 38dp to support the larger status text.
 - Full Screen and Hide remain equal width; ChatGPT and down arrow remain widened.
 - Build verification remains pending.
+
+
+## Latest UI update (5.74)
+- Hide is now in the up/down arrow row.
+- Clock and battery are positioned to the right of Hide in RTL layout.
+- Only the clock card blinks briefly at the top of each local hour; the other buttons no longer animate.
+- Back remains at its normal label and behavior; top-row clock/battery remain active.
+- Build verification remains pending.

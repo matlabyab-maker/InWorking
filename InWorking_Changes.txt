@@ -124,3 +124,17 @@ Implemented:
 Verification:
 - Source-level checks and ZIP integrity completed.
 - Android Gradle build and device testing have not been run.
+
+
+InWorking 5.74 — Hide row, hourly clock blink, normal Back button
+
+Implemented:
+1. Moved Hide from the general control strip into the row containing the up/down arrows.
+2. Positioned clock and battery at the right of Hide in the RTL control row.
+3. Replaced the hourly whole-button light show with a brief blink of the clock card only at each local hour boundary.
+4. Kept the top-row clock/battery updater independent; Back remains at its normal label and behavior.
+5. Version changed to 5.74 (versionCode 95).
+
+Verification:
+- Source-level checks and ZIP integrity completed.
+- Android Gradle build and device testing have not been run.

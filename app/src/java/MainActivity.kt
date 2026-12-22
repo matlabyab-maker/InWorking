@@ -497,10 +497,6 @@ class MainActivity : Activity() {
         numberTextButton = button("Text Phrases", 9f, Color.rgb(255,232,170)) { showNumberTextPanel(numberTextButton) }
         numberTextButton.contentDescription = "Show the 17 longest multi-word FastKeysWork phrases in two columns"
         homeControlStrip.addView(numberTextButton, LinearLayout.LayoutParams(0, -1, 0.92f))
-        homeControlStrip.addView(
-            button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
-            LinearLayout.LayoutParams(0, -1, 0.95f)
-        )
         val chatGptButton = button("ChatGPT", 9f, Color.rgb(255,205,145)) {
             address.setText("https://chatgpt.com/")
             navigate()
@@ -544,8 +540,7 @@ class MainActivity : Activity() {
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
-        homeControlStrip.addView(controlStatusInfo, 0)
-        homeControlStrip.addView(batteryStatusInfo, 1)
+        // Status fields are re-positioned after Hide is added below, on the right side in RTL.
         // Place the new dropdown immediately to the right of Text Size in RTL layouts.
         homeControlStrip.removeView(numberTextButton)
         homeControlStrip.addView(numberTextButton, 2)
@@ -574,6 +569,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(dp(1), -1)
         )
         homeControlStrip.addView(
+            button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
+            LinearLayout.LayoutParams(0, -1, 0.95f)
+        )
+        homeControlStrip.addView(
             button("↑", 17f, Color.rgb(255,247,208)) { scroll(true) }.apply {
                 contentDescription = "Scroll page up"
             },
@@ -585,6 +584,9 @@ class MainActivity : Activity() {
             },
             LinearLayout.LayoutParams(0, -1, 0.85f)
         )
+        // RTL order: clock and battery are at the right of Hide.
+        homeControlStrip.addView(controlStatusInfo, 0)
+        homeControlStrip.addView(batteryStatusInfo, 1)
         root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(38)))
 
         homeBottomRow = bottom
@@ -1997,6 +1999,19 @@ class MainActivity : Activity() {
             e.setRangeText($encoded,start,end,'end'); e.dispatchEvent(new Event('input',{bubbles:true})); return true;
           } return false;})()"""
         web.evaluateJavascript(script, null)
+    }
+
+    private fun updateBackStatusInfo() {
+        if (!::controlStatusInfo.isInitialized) return
+        val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
+        controlStatusInfo.text = clock
+        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.text = if (percent >= 0) "▰ $percent%" else "▰ --%"
+        controlStatusInfo.contentDescription = "ساعت $clock"
+        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.contentDescription = "شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
     }
 
     private fun updateBackStatusInfo() {
@@ -7050,30 +7065,36 @@ class MainActivity : Activity() {
     }
 
     private fun runHourlyButtonLightShow() {
-        if (!::homeRootView.isInitialized) return
-        val targets = mutableListOf<Button>()
-        fun collect(view: View) {
-            if (view is Button) targets.add(view)
-            if (view is android.view.ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i))
-        }
-        collect(homeRootView)
-        targets.distinct().forEach { button ->
-            val originalText = (button.tag as? Int) ?: Color.rgb(20, 52, 76)
-            val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 10_000L
-                repeatCount = android.animation.ValueAnimator.INFINITE
-                repeatMode = android.animation.ValueAnimator.REVERSE
-                addUpdateListener { value ->
-                    button.setTextColor(if (value.animatedFraction > 0.35f) Color.rgb(255, 125, 0) else originalText)
-                }
-                addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: android.animation.Animator) { button.setTextColor(originalText) }
-                    override fun onAnimationCancel(animation: android.animation.Animator) { button.setTextColor(originalText) }
-                })
+        if (!::controlStatusInfo.isInitialized) return
+        val normal = Color.rgb(75, 91, 105)
+        val flash = Color.rgb(255, 190, 70)
+        val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 500L
+            repeatCount = 9
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            addUpdateListener { value ->
+                controlStatusInfo.setBackgroundColor(
+                    if (value.animatedFraction >= 0.5f) flash else normal
+                )
             }
-            animator.start()
-            button.postDelayed({ animator.cancel(); button.setTextColor(originalText) }, 10_000L)
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    controlStatusInfo.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(normal)
+                        cornerRadius = dp(4).toFloat()
+                        setStroke(dp(1), Color.rgb(205, 218, 225))
+                    }
+                }
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    controlStatusInfo.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(normal)
+                        cornerRadius = dp(4).toFloat()
+                        setStroke(dp(1), Color.rgb(205, 218, 225))
+                    }
+                }
+            })
         }
+        animator.start()
     }
 
     private fun button(label:String,size:Float,bg:Int,action:()->Unit)=Button(this).apply {
