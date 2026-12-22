@@ -88,29 +88,39 @@ Verification:
 - Android Gradle build and on-device test were not run in this environment; do not treat this correction as a confirmed successful build until GitHub Actions or a local Android build passes.
 
 
-InWorking 5.69 — Regex suffix extraction refinement
+InWorking 5.71 — اصلاح چیدمان نوار کنترل
+- ردیف بالایی به ارتفاع ۲۰dp تنظیم شد؛ دکمه‌های Favorites و History هم‌ارتفاع ردیف هستند و جداکننده عمودی حذف شد.
+- اندازه متن ساعت از ۹ به ۲۷sp و باتری از ۸ به ۲۴sp افزایش یافت و فضای افقی بیشتری به آن‌ها اختصاص داده شد.
+- دکمه عدد تکست به Text Phrases تغییر نام داد و فهرست آن به ۱۷ عبارت چندواژه‌ای بلندتر محدود شد.
+- Full Screen کنار Text Size منتقل شد و عرض آن با Hide برابر شد.
+- عرض Hide، فلش پایین و ChatGPT افزایش یافت.
+- نسخه 5.71 و versionCode 92.
+- کنترل سورس و ZIP انجام شد؛ Build اندروید و آزمایش روی دستگاه هنوز انجام نشده است.
+
+
+InWorking 5.72 — Toolbar button widths
 
 Implemented:
-1. Replaced the 5.68 `split(...).lastOrNull()` expression with the more behavior-explicit approach suggested by coder 8: find the last regex match, then take the substring after `lastMatch.range.last`; if no match exists, retain the original trimmed text.
-2. The extracted suffix is still limited to 40 characters.
-3. Increased app version to 5.69 (versionCode 90).
+1. Full Screen and Hide have equal width weights: 0.95.
+2. Hide width increased from 0.82 to 0.95.
+3. ChatGPT width increased from 0.90 to 1.05.
+4. Down-arrow width increased from 0.70 to 0.85.
+5. Version changed to 5.72 (versionCode 93).
 
 Verification:
-- Confirmed the new expression is present and the old expression is absent.
-- ZIP integrity checked after packaging.
-- Android Gradle build and device testing have not been run; CI confirmation is still required.
+- Source-level checks and ZIP integrity completed.
+- Android Gradle build and device testing have not been run.
 
 
-InWorking 5.70 — UI refinements
+InWorking 5.73 — Screenshot-based layout correction
 
 Implemented:
-1. Reduced the top row containing the Downloads button to 20dp. Address, GO, Downloads, Favorites, History, and the divider were adjusted to the same height.
-2. Centered the clock text. Clock and battery frames now use the full height of their parent control row, with tighter horizontal margins.
-3. The Number Text dropdown now filters out single-word entries and displays only multi-word phrases/sentences.
-4. Pressing Number Text while its panel is open now dismisses the panel; pressing it again opens it.
-5. Version changed to 5.70 (versionCode 91).
+1. Clock and battery containers now use the full height of the control strip (previously fixed at 23dp).
+2. Control strip height increased from 31dp to 38dp to accommodate the requested larger clock and battery text.
+3. Preserved equal width weights for Full Screen and Hide (0.95 each).
+4. Preserved widened ChatGPT (1.05) and down-arrow (0.85) controls.
+5. Version changed to 5.73 (versionCode 94).
 
 Verification:
-- Source-level changes checked.
-- ZIP integrity checked after packaging.
-- Android Gradle build and device test not run; CI result is required for build confirmation.
+- Source-level checks and ZIP integrity completed.
+- Android Gradle build and device testing have not been run.

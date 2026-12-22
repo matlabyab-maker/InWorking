@@ -134,16 +134,23 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - Build verification remains pending; run the GitHub Actions Android workflow and inspect the complete result.
 
 
-## Latest corrective refinement (5.69)
-- In `NumberTextBridge.onText`, the regex suffix extraction now uses `findAll(raw).lastOrNull()` and takes the substring after the final character of the last match.
-- If no delimiter matches, the original trimmed text is retained, matching the original call's explicit fallback argument.
-- Version: 5.69 / versionCode 90.
+## آخرین تغییرات — InWorking 5.71
+- ردیف نشانی و کنترل‌های بالایی ۲۰dp؛ Favorites و History هم‌ارتفاع ردیف و جداکننده حذف شد.
+- متن ساعت ۲۷sp و باتری ۲۴sp شد و وزن افقی آن‌ها افزایش یافت.
+- Text Phrases شامل ۱۷ عبارت چندواژه‌ای بلندتر است.
+- Full Screen کنار Text Size قرار گرفت و عرض آن برابر Hide است.
+- عرض Hide، فلش پایین و ChatGPT افزایش یافت.
+- Build و آزمایش دستگاه در انتظار انجام است.
+
+
+## Latest UI update (5.72)
+- Full Screen and Hide are equal width (weight 0.95).
+- Hide, ChatGPT, and the down-arrow buttons are wider.
 - Build verification remains pending.
 
 
-## Latest UI update (5.70)
-- Top address/download row height: 20dp.
-- Clock text centered; clock and battery frames fill the control-strip height.
-- Number Text dropdown contains multi-word phrases/sentences only.
-- Number Text button toggles the panel closed when pressed again.
+## Latest UI update (5.73)
+- Clock and battery fields fill the control-strip height.
+- Control strip height is 38dp to support the larger status text.
+- Full Screen and Hide remain equal width; ChatGPT and down arrow remain widened.
 - Build verification remains pending.

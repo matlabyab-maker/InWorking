@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.70`; version code: `91`
+- Version name: `5.71`; version code: `92`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
@@ -148,13 +148,24 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - This is a source-level correction; a full Android Gradle build and device test are still required.
 
 
-## Version 5.69 changes
-- Refined the 5.68 Kotlin fix using the last regex match and the substring after its final character, preserving the original text when no delimiter matches.
-- Version: 5.69 (versionCode 90). Android build and device verification remain pending.
+## Version 5.71 changes
+- Tightened the complete top address/navigation row to 20dp; Favorites and History buttons match the row height and the redundant divider was removed.
+- Increased clock and battery text sizes threefold (9sp to 27sp; 8sp to 24sp) and expanded their horizontal layout weights.
+- Limited Text Phrases to the 17 longest multi-word entries and changed its label to English.
+- Moved Full Screen beside Text Size and set its width equal to Hide.
+- Increased the widths of Hide, the down-arrow control, and ChatGPT.
+- Build/device verification is pending.
 
-## Version 5.70 changes
-- Reduced the complete top address/download row to 20dp, including its controls and divider.
-- Centered the clock text and resized the clock/battery frames to fill the control-strip row height with tighter margins.
-- Filtered the Number Text dropdown to show only multi-word phrases/sentences; single-word entries are excluded.
-- Made the Number Text button a true toggle: pressing it again closes the open panel.
-- Android build and on-device verification remain pending.
+
+## Version 5.72 changes
+- Full Screen and Hide now use the same width weight (0.95); both are wider than in 5.71.
+- ChatGPT button width weight increased from 0.90 to 1.05.
+- Down-arrow button width weight increased from 0.70 to 0.85.
+- Build and device verification remain pending.
+
+
+## Version 5.73 changes
+- Clock and battery status containers now fill the control-strip height instead of being fixed at 23dp.
+- Control-strip height increased from 31dp to 38dp so the requested larger clock and battery text has vertical room.
+- Preserved the 5.72 width settings: Full Screen = Hide (0.95), ChatGPT = 1.05, down arrow = 0.85.
+- Build and device verification remain pending.

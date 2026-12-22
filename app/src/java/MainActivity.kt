@@ -321,8 +321,6 @@ class MainActivity : Activity() {
         top.addView(downloadsButton, weight(.48f,20))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
         top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,20))
-        top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
-            LinearLayout.LayoutParams(dp(1), dp(20)))
         top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,20))
         homeTopRow = top
         root.addView(top, LinearLayout.LayoutParams(-1, dp(20)))
@@ -491,13 +489,17 @@ class MainActivity : Activity() {
             button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
+        homeControlStrip.addView(
+            button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
+            LinearLayout.LayoutParams(0, -1, 0.95f)
+        )
         lateinit var numberTextButton: Button
-        numberTextButton = button("عدد تکست", 9f, Color.rgb(255,232,170)) { showNumberTextPanel(numberTextButton) }
-        numberTextButton.contentDescription = "نمایش متن‌ها و جمله‌های FastKeysWork در دو ستون"
+        numberTextButton = button("Text Phrases", 9f, Color.rgb(255,232,170)) { showNumberTextPanel(numberTextButton) }
+        numberTextButton.contentDescription = "Show the 17 longest multi-word FastKeysWork phrases in two columns"
         homeControlStrip.addView(numberTextButton, LinearLayout.LayoutParams(0, -1, 0.92f))
         homeControlStrip.addView(
             button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
-            LinearLayout.LayoutParams(0, -1, 0.72f)
+            LinearLayout.LayoutParams(0, -1, 0.95f)
         )
         val chatGptButton = button("ChatGPT", 9f, Color.rgb(255,205,145)) {
             address.setText("https://chatgpt.com/")
@@ -508,12 +510,12 @@ class MainActivity : Activity() {
             openChatGPTInCustomTab()
             true
         }
-        homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 0.78f))
+        homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 1.05f))
         controlStatusInfo = TextView(this).apply {
             text = "--:--:--"
-            textSize = 9f
+            textSize = 27f
             includeFontPadding = false
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
             setTextColor(Color.WHITE)
             isSingleLine = true
             setPadding(dp(3), 0, dp(1), 0)
@@ -525,7 +527,7 @@ class MainActivity : Activity() {
         }
         batteryStatusInfo = TextView(this).apply {
             text = "▰ --%"
-            textSize = 8f
+            textSize = 24f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -537,8 +539,8 @@ class MainActivity : Activity() {
             }
             contentDescription = "درصد شارژ باتری"
         }
-        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 0.88f).apply { setMargins(dp(2), 0, dp(1), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 0.64f).apply { setMargins(dp(1), 0, dp(2), 0) })
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(1), 0, dp(1), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.15f).apply { setMargins(dp(1), 0, dp(1), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
@@ -581,13 +583,9 @@ class MainActivity : Activity() {
             button("↓", 17f, Color.rgb(255,247,208)) { scroll(false) }.apply {
                 contentDescription = "Scroll page down"
             },
-            LinearLayout.LayoutParams(0, -1, 0.55f)
+            LinearLayout.LayoutParams(0, -1, 0.85f)
         )
-        homeControlStrip.addView(
-            button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
-            LinearLayout.LayoutParams(0, -1, 1f)
-        )
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(31)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(38)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
@@ -1894,9 +1892,7 @@ class MainActivity : Activity() {
         fun onText(value: String?) {
             runOnUiThread {
                 val raw = value.orEmpty().trim()
-                val delimiterRegex = Regex("[\\s\\p{Punct}]+")
-                val lastMatch = delimiterRegex.findAll(raw).lastOrNull()
-                numberTextTypedWord = (if (lastMatch == null) raw else raw.substring(lastMatch.range.last + 1)).take(40)
+                numberTextTypedWord = raw.split(Regex("[\\s\\p{Punct}]+")).lastOrNull().orEmpty().take(40)
                 refreshNumberTextHighlights()
             }
         }
@@ -1919,11 +1915,7 @@ class MainActivity : Activity() {
     }
 
     private fun showNumberTextPanel(anchor: View) {
-        numberTextPopup?.let { openPopup ->
-            openPopup.dismiss()
-            numberTextPopup = null
-            return
-        }
+        numberTextPopup?.dismiss()
         numberTextCandidateViews.clear(); numberTextScrollViews.clear()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1933,7 +1925,7 @@ class MainActivity : Activity() {
                 setColor(Color.rgb(255, 250, 224)); setStroke(dp(2), Color.rgb(190, 150, 70))
             }
         }
-        val sorted = numberTextItems.filter { it.trim().any { ch -> ch.isWhitespace() } }.sortedByDescending { it.length }
+        val sorted = numberTextItems.filter { it.trim().any { ch -> ch.isWhitespace() } }.sortedByDescending { it.length }.take(17)
         val columns = listOf(sorted.filterIndexed { i, _ -> i % 2 == 0 }, sorted.filterIndexed { i, _ -> i % 2 == 1 })
         columns.forEachIndexed { columnIndex, values ->
             val scroll = android.widget.ScrollView(this).apply {

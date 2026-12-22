@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><title>گزارش InWorking 5.72</title></head>
+<body>
+<h1>گزارش تغییرات InWorking 5.72</h1>
+<p><b>نسخه:</b> 5.72 — <b>versionCode:</b> 93</p>
+<ol>
+<li>عرض دکمه Full Screen و Hide برابر شد؛ وزن عرض هر دو ۰٫۹۵ است.</li>
+<li>عرض دکمه Hide از ۰٫۸۲ به ۰٫۹۵ افزایش یافت.</li>
+<li>عرض دکمه ChatGPT از ۰٫۹۰ به ۱٫۰۵ افزایش یافت.</li>
+<li>عرض دکمه فلش پایین از ۰٫۷۰ به ۰٫۸۵ افزایش یافت.</li>
+</ol>
+<p><b>وضعیت آزمون:</b> بررسی سورس و سلامت ZIP انجام شد؛ Build اندروید و آزمایش روی گوشی هنوز انجام نشده است.</p>
+</body></html>
