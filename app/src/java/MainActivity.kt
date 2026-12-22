@@ -369,7 +369,13 @@ class MainActivity : Activity() {
         // The former top report row is retained only as an internal history/status holder;
         // it is intentionally not attached to the visible home layout.
 
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,225,194)) }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            // No full-width outer band: the visible frame is provided only by the buttons.
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(0, 0, 0, 0)
+        }
         tabsButton = button("Tabs",20f,Color.rgb(255,132,0)) { openBlankTab() }
         tabsButton.setOnLongClickListener { showTabs(); true }
         row.addView(tabsButton, weight(.72f,50))
@@ -429,20 +435,23 @@ class MainActivity : Activity() {
         progressTrack.addView(progress, FrameLayout.LayoutParams(-1, dp(2), Gravity.CENTER_VERTICAL))
         progressTrack.addView(progressPlane, FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER_VERTICAL or Gravity.LEFT))
         root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(14)))
-        // White 10dp transient report strip directly beneath the page-loading bar.
+        // The report is text-only: no bar, border, fill, or extra layout height.
+        // It floats briefly over the page content without changing toolbar geometry.
+        host = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         transientReportView = TextView(this).apply {
-            textSize = 7f
+            textSize = 12f
             includeFontPadding = false
-            gravity = Gravity.CENTER_VERTICAL
-            setTextColor(Color.rgb(45, 55, 65))
-            setBackgroundColor(Color.WHITE)
-            setPadding(dp(3), 0, dp(3), 0)
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(35, 55, 75))
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(dp(8), dp(3), dp(8), dp(3))
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = View.GONE
+            elevation = dp(6).toFloat()
+            setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), Color.WHITE)
         }
-        root.addView(transientReportView, LinearLayout.LayoutParams(-1, dp(14)))
-        host = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        host.addView(transientReportView, FrameLayout.LayoutParams(-1, dp(28), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         root.addView(host, LinearLayout.LayoutParams(-1,0,1f))
 
         val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255,238,185)) }
@@ -541,15 +550,15 @@ class MainActivity : Activity() {
                 override fun setAlpha(alpha: Int) { paint.alpha = alpha }
                 override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
                 override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
-            }.apply { setBounds(0, 0, dp(22), dp(18)) }
+            }.apply { setBounds(0, 0, dp(13), dp(12)) }
             setCompoundDrawables(null, null, pencilBattery, null)
-            compoundDrawablePadding = dp(2)
-            textSize = 15f
+            compoundDrawablePadding = dp(1)
+            textSize = 13f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isSingleLine = true
-            setPadding(dp(2), 0, dp(2), 0)
+            setPadding(dp(1), 0, dp(1), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(75, 91, 105)); cornerRadius = dp(4).toFloat()
                 setStroke(dp(1), Color.rgb(205, 218, 225))
@@ -557,7 +566,7 @@ class MainActivity : Activity() {
             contentDescription = "درصد شارژ باتری"
         }
         homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(3), 0, dp(3), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.15f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(2), 0, dp(2), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
@@ -3129,12 +3138,12 @@ class MainActivity : Activity() {
             projectReportText.text = "گزارش: $cleanMessage"
             projectReportText.isSelected = true
 
-            // Show the latest report in the slim white strip below page progress for four seconds.
+            // Show only the report text over the page for four seconds; no report bar is created.
             transientReportView?.let { strip ->
                 strip.text = cleanMessage
                 strip.visibility = View.VISIBLE
                 transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
-                val hideTask = Runnable { strip.visibility = View.GONE }
+                val hideTask = Runnable { strip.visibility = View.GONE; strip.text = "" }
                 transientReportHideTask = hideTask
                 projectReportHandler.postDelayed(hideTask, 4_000L)
             }
