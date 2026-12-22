@@ -99,3 +99,18 @@ Verification:
 - Confirmed the new expression is present and the old expression is absent.
 - ZIP integrity checked after packaging.
 - Android Gradle build and device testing have not been run; CI confirmation is still required.
+
+
+InWorking 5.70 — UI refinements
+
+Implemented:
+1. Reduced the top row containing the Downloads button to 20dp. Address, GO, Downloads, Favorites, History, and the divider were adjusted to the same height.
+2. Centered the clock text. Clock and battery frames now use the full height of their parent control row, with tighter horizontal margins.
+3. The Number Text dropdown now filters out single-word entries and displays only multi-word phrases/sentences.
+4. Pressing Number Text while its panel is open now dismisses the panel; pressing it again opens it.
+5. Version changed to 5.70 (versionCode 91).
+
+Verification:
+- Source-level changes checked.
+- ZIP integrity checked after packaging.
+- Android Gradle build and device test not run; CI result is required for build confirmation.

@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.69`; version code: `90`
+- Version name: `5.70`; version code: `91`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
@@ -151,3 +151,10 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 ## Version 5.69 changes
 - Refined the 5.68 Kotlin fix using the last regex match and the substring after its final character, preserving the original text when no delimiter matches.
 - Version: 5.69 (versionCode 90). Android build and device verification remain pending.
+
+## Version 5.70 changes
+- Reduced the complete top address/download row to 20dp, including its controls and divider.
+- Centered the clock text and resized the clock/battery frames to fill the control-strip row height with tighter margins.
+- Filtered the Number Text dropdown to show only multi-word phrases/sentences; single-word entries are excluded.
+- Made the Number Text button a true toggle: pressing it again closes the open panel.
+- Android build and on-device verification remain pending.

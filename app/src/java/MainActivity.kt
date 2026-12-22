@@ -315,17 +315,17 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
-        top.addView(address, weight(1.22f, 21))
-        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,21))
+        top.addView(address, weight(1.22f, 20))
+        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,20))
         downloadsButton = button("Downloads", 9f, Color.rgb(255,247,208)) { downloads() }
-        top.addView(downloadsButton, weight(.48f,21))
+        top.addView(downloadsButton, weight(.48f,20))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
-        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,32))
+        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,20))
         top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) },
-            LinearLayout.LayoutParams(dp(1), dp(24)))
-        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,32))
+            LinearLayout.LayoutParams(dp(1), dp(20)))
+        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,20))
         homeTopRow = top
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(22)))
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(20)))
 
         // Project report ticker: fixed directly beneath the address bar.
         val projectReportRow = LinearLayout(this).apply {
@@ -513,7 +513,7 @@ class MainActivity : Activity() {
             text = "--:--:--"
             textSize = 9f
             includeFontPadding = false
-            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isSingleLine = true
             setPadding(dp(3), 0, dp(1), 0)
@@ -537,8 +537,8 @@ class MainActivity : Activity() {
             }
             contentDescription = "درصد شارژ باتری"
         }
-        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, dp(23), 0.88f).apply { setMargins(dp(4), 0, dp(1), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, dp(23), 0.64f).apply { setMargins(dp(3), 0, dp(4), 0) })
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 0.88f).apply { setMargins(dp(2), 0, dp(1), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 0.64f).apply { setMargins(dp(1), 0, dp(2), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
@@ -1919,7 +1919,11 @@ class MainActivity : Activity() {
     }
 
     private fun showNumberTextPanel(anchor: View) {
-        numberTextPopup?.dismiss()
+        numberTextPopup?.let { openPopup ->
+            openPopup.dismiss()
+            numberTextPopup = null
+            return
+        }
         numberTextCandidateViews.clear(); numberTextScrollViews.clear()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1929,7 +1933,7 @@ class MainActivity : Activity() {
                 setColor(Color.rgb(255, 250, 224)); setStroke(dp(2), Color.rgb(190, 150, 70))
             }
         }
-        val sorted = numberTextItems.sortedByDescending { it.length }
+        val sorted = numberTextItems.filter { it.trim().any { ch -> ch.isWhitespace() } }.sortedByDescending { it.length }
         val columns = listOf(sorted.filterIndexed { i, _ -> i % 2 == 0 }, sorted.filterIndexed { i, _ -> i % 2 == 1 })
         columns.forEachIndexed { columnIndex, values ->
             val scroll = android.widget.ScrollView(this).apply {

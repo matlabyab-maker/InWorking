@@ -139,3 +139,11 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - If no delimiter matches, the original trimmed text is retained, matching the original call's explicit fallback argument.
 - Version: 5.69 / versionCode 90.
 - Build verification remains pending.
+
+
+## Latest UI update (5.70)
+- Top address/download row height: 20dp.
+- Clock text centered; clock and battery frames fill the control-strip height.
+- Number Text dropdown contains multi-word phrases/sentences only.
+- Number Text button toggles the panel closed when pressed again.
+- Build verification remains pending.
