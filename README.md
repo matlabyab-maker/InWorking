@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.67`; version code: `88`
+- Version name: `5.69`; version code: `90`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
@@ -141,3 +141,13 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - ارتفاع ردیف نوار آدرس از 33dp به 22dp کاهش یافت (تقریباً یک‌سوم کمتر) و ارتفاع کنترل‌های داخل آن از 32dp به 21dp تنظیم شد.
 - نسخه برنامه: 5.67 / versionCode 88.
 - Build و آزمایش روی دستگاه هنوز انجام نشده است.
+
+
+## Version 5.68 changes
+- Fixed the Kotlin compilation error in `NumberTextBridge.onText`: `substringAfterLast` does not accept a `Regex`. The final token is now obtained with `split(Regex(...)).lastOrNull().orEmpty()`.
+- This is a source-level correction; a full Android Gradle build and device test are still required.
+
+
+## Version 5.69 changes
+- Refined the 5.68 Kotlin fix using the last regex match and the substring after its final character, preserving the original text when no delimiter matches.
+- Version: 5.69 (versionCode 90). Android build and device verification remain pending.

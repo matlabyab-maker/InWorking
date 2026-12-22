@@ -125,3 +125,17 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - دکمه ChatGPT از ردیف آدرس برداشته و به ردیف کنترل‌ها کنار Hide منتقل شد؛ رفتار لمس کوتاه و بلند حفظ شد.
 - ارتفاع ردیف آدرس از 33dp به 22dp (حدود یک‌سوم کاهش) و ارتفاع دکمه‌های آن از 32dp به 21dp تغییر کرد.
 - نسخه 5.67 / versionCode 88؛ Build و تست دستگاه انجام نشده است.
+
+
+## Latest corrective change (5.68)
+- Fixed the Kotlin compile error reported at `MainActivity.kt:1897` in `NumberTextBridge.onText`.
+- `substringAfterLast(Regex(...))` was invalid because Kotlin provides `Char` and `String` delimiter overloads, not a `Regex` overload. It now uses `split(Regex(...)).lastOrNull().orEmpty()`.
+- Version: 5.68 / versionCode 89.
+- Build verification remains pending; run the GitHub Actions Android workflow and inspect the complete result.
+
+
+## Latest corrective refinement (5.69)
+- In `NumberTextBridge.onText`, the regex suffix extraction now uses `findAll(raw).lastOrNull()` and takes the substring after the final character of the last match.
+- If no delimiter matches, the original trimmed text is retained, matching the original call's explicit fallback argument.
+- Version: 5.69 / versionCode 90.
+- Build verification remains pending.

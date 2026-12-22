@@ -74,3 +74,28 @@ InWorking 5.67 — تغییرات تازه (2026-12-22)
 - ارتفاع نوار آدرس از 33dp به 22dp و ارتفاع کنترل‌های ردیف از 32dp به 21dp کاهش یافت.
 - نسخه برنامه به 5.67 / versionCode 88 ارتقا یافت.
 - Build و آزمایش روی دستگاه انجام نشده است.
+
+
+InWorking 5.68 — Kotlin compile-error correction
+
+Implemented:
+1. Fixed `MainActivity.kt` in `NumberTextBridge.onText`. The invalid call `raw.substringAfterLast(Regex(...), raw)` was replaced with `raw.split(Regex(...)).lastOrNull().orEmpty()`, because Kotlin's `substringAfterLast` overloads accept only a `Char` or `String` delimiter, not a `Regex`.
+2. Increased app version to 5.68 (versionCode 89).
+
+Verification:
+- Confirmed the faulty expression was present at the reported source location and replaced it.
+- ZIP integrity checked after packaging.
+- Android Gradle build and on-device test were not run in this environment; do not treat this correction as a confirmed successful build until GitHub Actions or a local Android build passes.
+
+
+InWorking 5.69 — Regex suffix extraction refinement
+
+Implemented:
+1. Replaced the 5.68 `split(...).lastOrNull()` expression with the more behavior-explicit approach suggested by coder 8: find the last regex match, then take the substring after `lastMatch.range.last`; if no match exists, retain the original trimmed text.
+2. The extracted suffix is still limited to 40 characters.
+3. Increased app version to 5.69 (versionCode 90).
+
+Verification:
+- Confirmed the new expression is present and the old expression is absent.
+- ZIP integrity checked after packaging.
+- Android Gradle build and device testing have not been run; CI confirmation is still required.

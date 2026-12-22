@@ -1894,7 +1894,9 @@ class MainActivity : Activity() {
         fun onText(value: String?) {
             runOnUiThread {
                 val raw = value.orEmpty().trim()
-                numberTextTypedWord = raw.substringAfterLast(Regex("[\\s\\p{Punct}]+"), raw).take(40)
+                val delimiterRegex = Regex("[\\s\\p{Punct}]+")
+                val lastMatch = delimiterRegex.findAll(raw).lastOrNull()
+                numberTextTypedWord = (if (lastMatch == null) raw else raw.substring(lastMatch.range.last + 1)).take(40)
                 refreshNumberTextHighlights()
             }
         }
