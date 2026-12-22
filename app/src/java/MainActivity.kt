@@ -442,7 +442,7 @@ class MainActivity : Activity() {
             textSize = 12f
             includeFontPadding = false
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(35, 55, 75))
+            setTextColor(Color.rgb(184, 134, 11))
             setBackgroundColor(Color.TRANSPARENT)
             setPadding(dp(8), dp(3), dp(8), dp(3))
             isSingleLine = true
@@ -566,7 +566,7 @@ class MainActivity : Activity() {
             contentDescription = "درصد شارژ باتری"
         }
         homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(3), 0, dp(3), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 0.52f).apply { setMargins(dp(2), 0, dp(2), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
@@ -609,7 +609,7 @@ class MainActivity : Activity() {
             button("↓", 17f, Color.rgb(255,247,208)) { scroll(false) }.apply {
                 contentDescription = "Scroll page down"
             },
-            LinearLayout.LayoutParams(0, -1, 0.85f)
+            LinearLayout.LayoutParams(0, -1, 1.70f)
         )
         // RTL order: clock and battery are at the right of Hide.
         homeControlStrip.addView(controlStatusInfo, 0)
@@ -625,7 +625,7 @@ class MainActivity : Activity() {
                 child.minimumHeight = 0
             }
         }
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(32)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(35)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
