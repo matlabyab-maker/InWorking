@@ -177,3 +177,14 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - At each local hour boundary, only the clock card blinks briefly; other buttons no longer receive the hourly light show.
 - Kept the top-row clock/battery updater independent; the Back control remains at its normal label and behavior.
 - Build and device verification remain pending.
+
+
+## نسخه 5.75 — اصلاح خطای کامپایل Kotlin
+- تعریف تکراری تابع `updateBackStatusInfo()` در `app/src/java/MainActivity.kt` حذف شد.
+- تعریف اصلی تابع و تمام فراخوانی‌های لازم برای به‌روزرسانی ساعت و باتری حفظ شدند.
+- نسخه برنامه به 5.75 و versionCode به 96 ارتقا یافت.
+- وضعیت تأیید: بررسی ایستا و سلامت ZIP انجام شد؛ اجرای Build واقعی Gradle و آزمایش روی دستگاه هنوز انجام نشده است.
+
+
+## تغییرات نسخه 5.76
+نام فایل خروجی Save Page در قالب‌های HTML، TXT، PDF و JPG شامل تاریخ و ساعت محلی با الگوی `YYYY-MM-DD_HH-mm-ss` است.

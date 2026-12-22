@@ -138,3 +138,20 @@ Implemented:
 Verification:
 - Source-level checks and ZIP integrity completed.
 - Android Gradle build and device testing have not been run.
+
+
+InWorking 5.75 — رفع تعریف تکراری updateBackStatusInfo
+انجام‌شده:
+1. حذف تعریف دوم تابع updateBackStatusInfo() از MainActivity.kt.
+2. حفظ تعریف اصلی تابع و فراخوانی‌های چرخه عمر برنامه.
+3. حفظ به‌روزرسانی ساعت و درصد باتری در کادرهای مستقل ردیف کنترل.
+4. ارتقای versionName به 5.75 و versionCode به 96.
+بررسی:
+- فقط یک تعریف از تابع باقی مانده است.
+- فراخوانی‌ها و ساختار ZIP بررسی شدند.
+- Build واقعی Gradle و تست روی گوشی هنوز اجرا نشده‌اند.
+
+
+InWorking 5.76
+- نام فایل‌های Save Page شامل تاریخ و ساعت محلی با قالب YYYY-MM-DD_HH-mm-ss شد.
+- این نام‌گذاری برای HTML، TXT، PDF و JPG اعمال می‌شود و پسوند هر فرمت حفظ می‌شود.

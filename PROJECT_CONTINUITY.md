@@ -1,7 +1,7 @@
 # InWorking — Project Continuity File
 
 Last updated: 2026-12-20
-Current app version: 5.63 (versionCode 84)
+Current app version: InWorking 5.75 (versionCode 96)
 Previous baseline: InWorking 5.56 / MyCloudBox bundle 1.1
 
 ## Purpose
@@ -162,3 +162,15 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - Only the clock card blinks briefly at the top of each local hour; the other buttons no longer animate.
 - Back remains at its normal label and behavior; top-row clock/battery remain active.
 - Build verification remains pending.
+
+
+## آخرین اصلاح — نسخه 5.75
+- خطای Kotlin ناشی از تعریف دوباره `updateBackStatusInfo()` برطرف شد.
+- فقط یک تعریف تابع باقی است؛ پیاده‌سازی اصلی و فراخوانی‌های لازم حفظ شده‌اند.
+- ساعت و باتری همچنان در ردیف کنترل مستقل به‌روزرسانی می‌شوند.
+- نسخه: 5.75؛ versionCode: 96.
+- Build واقعی و آزمایش روی دستگاه: در انتظار اجرا.
+
+
+## آخرین تغییر — InWorking 5.76
+در Save Page، تاریخ و ساعت محلی به نام فایل خروجی اضافه شد. الگوی نام فایل `عنوان_YYYY-MM-DD_HH-mm-ss.پسوند` است و برای HTML، TXT، PDF و JPG استفاده می‌شود. نسخه برنامه 5.76 و versionCode برابر 97 است. بررسی ساختاری ZIP انجام شده؛ Build واقعی Gradle هنوز تأیید نشده است.

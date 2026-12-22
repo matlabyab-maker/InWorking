@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>گزارش اصلاحات InWorking 5.75</title></head><body>
+<h1>گزارش اصلاحات InWorking 5.75</h1>
+<p><b>نسخه برنامه:</b> 5.75 &nbsp; <b>versionCode:</b> 96</p>
+<h2>خطای گزارش‌شده</h2>
+<p>کامپایل Kotlin به علت وجود دو تعریف هم‌نام از تابع
+<code>updateBackStatusInfo()</code> در فایل <code>MainActivity.kt</code>
+با خطای Conflicting overloads و Overload resolution ambiguity متوقف می‌شد.</p>
+<h2>اصلاح انجام‌شده</h2>
+<ol>
+<li>تعریف تکراری دوم تابع حذف شد.</li>
+<li>تعریف اصلی تابع حفظ شد.</li>
+<li>فراخوانی‌های لازم برای به‌روزرسانی ساعت و باتری حفظ شدند.</li>
+<li>نسخه برنامه به 5.75 و versionCode به 96 ارتقا یافت.</li>
+</ol>
+<h2>وضعیت آزمون</h2>
+<p>تعداد تعریف‌های تابع: یک مورد. سلامت ZIP و سازگاری اطلاعات نسخه بررسی شد.
+اجرای Build واقعی Gradle و آزمایش روی گوشی هنوز انجام نشده است.</p>
+</body></html>

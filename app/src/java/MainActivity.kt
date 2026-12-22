@@ -2013,20 +2013,6 @@ class MainActivity : Activity() {
         controlStatusInfo.contentDescription = "ساعت $clock"
         if (::batteryStatusInfo.isInitialized) batteryStatusInfo.contentDescription = "شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
     }
-
-    private fun updateBackStatusInfo() {
-        if (!::controlStatusInfo.isInitialized) return
-        val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-        val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
-        val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
-        controlStatusInfo.text = clock
-        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.text = if (percent >= 0) "▰ $percent%" else "▰ --%"
-        controlStatusInfo.contentDescription = "ساعت $clock"
-        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.contentDescription = "شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
-    }
-
     private fun back(){ current()?.let{if(it.canGoBack())it.goBack()} }
     private fun forward(){ current()?.let{if(it.canGoForward())it.goForward()} }
     private fun installScrollSupport(web: WebView) {
@@ -2573,7 +2559,7 @@ class MainActivity : Activity() {
         val extensions=arrayOf("html","txt","pdf","jpg")
         val mimes=arrayOf("text/html","text/plain","application/pdf","image/jpeg")
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
-        val pageTimestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val pageTimestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val timestampedBase = "${title}_$pageTimestamp"
 
         AlertDialog.Builder(this).setTitle("Save Page — انتخاب فرمت")
