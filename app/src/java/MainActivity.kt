@@ -79,6 +79,7 @@ class MainActivity : Activity() {
     private var immersiveNavigationEnabled = false
     private lateinit var tabsButton: Button
     private lateinit var backStatusInfo: TextView
+    private lateinit var controlStatusInfo: TextView
     private val backStatusHandler = Handler(Looper.getMainLooper())
     private val backStatusTask = object : Runnable {
         override fun run() {
@@ -291,9 +292,6 @@ class MainActivity : Activity() {
             true
         }
         top.addView(chatGptButton, weight(.48f,32))
-        top.addView(View(this).apply { setBackgroundColor(Color.rgb(150,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(24)))
-        top.addView(button("Hide", 11f, Color.rgb(255,239,180)) { showHomeHideSettings() }, weight(.42f,32))
-        top.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(24)))
         downloadsButton = button("Downloads", 10f, Color.rgb(255,247,208)) { downloads() }
         top.addView(downloadsButton, weight(.48f,32))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
@@ -358,7 +356,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         tabsScroll.addView(tabsStrip, android.widget.FrameLayout.LayoutParams(-2, -1))
-        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(40),3f))
+        row.addView(tabsScroll, LinearLayout.LayoutParams(0,dp(38),3f))
         val backButtonFrame = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(255, 132, 0))
             isClickable = true
@@ -389,9 +387,9 @@ class MainActivity : Activity() {
         backButtonFrame.addView(backLabel, FrameLayout.LayoutParams(-1, dp(25), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         row.addView(backButtonFrame, weight(.66f,43))
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
-        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,43))
+        row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,38))
         homeTabsRow = row
-        root.addView(row, LinearLayout.LayoutParams(-1,dp(40)))
+        root.addView(row, LinearLayout.LayoutParams(-1,dp(38)))
 
         // Page-loading indicator with a passenger-airplane marker at the live progress edge.
         progressTrack = FrameLayout(this)
@@ -478,6 +476,28 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, -1, 1f)
         )
         homeControlStrip.addView(
+            button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
+            LinearLayout.LayoutParams(0, -1, 0.72f)
+        )
+        controlStatusInfo = TextView(this).apply {
+            text = "--:--:-- • --%"
+            textSize = 9f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255,255,255))
+            isSingleLine = true
+            setPadding(dp(3), 0, dp(3), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(75, 91, 105))
+                cornerRadius = dp(4).toFloat()
+                setStroke(dp(1), Color.rgb(205, 218, 225))
+            }
+            contentDescription = "ساعت و درصد شارژ باتری"
+        }
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, dp(23), 1.0f).apply {
+            setMargins(dp(2), 0, dp(2), 0)
+        })
+        homeControlStrip.addView(
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
         )
@@ -517,7 +537,7 @@ class MainActivity : Activity() {
             button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(28)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(31)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
@@ -710,6 +730,10 @@ class MainActivity : Activity() {
                 .putInt("home_news3_height", 14).putInt("home_news3_font", 13)
                 .putBoolean("home_layout_compact_20261219_applied", true)
                 .apply()
+        }
+        if (!prefs.getBoolean("home_tabs_height_v564_applied", false)) {
+            prefs.edit().putInt("home_tabs_height", 38)
+                .putBoolean("home_tabs_height_v564_applied", true).apply()
         }
         applyAllHomeSizing()
         applySavedHomeVisibility()
@@ -1820,7 +1844,9 @@ class MainActivity : Activity() {
         val level = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
         val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
-        backStatusInfo.text = if (percent >= 0) "$clock  •  $percent%" else "$clock  •  --%"
+        val statusText = if (percent >= 0) "$clock  •  $percent%" else "$clock  •  --%"
+        backStatusInfo.text = statusText
+        if (::controlStatusInfo.isInitialized) controlStatusInfo.text = statusText
         backStatusInfo.contentDescription = "ساعت $clock، شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
     }
 
@@ -2370,12 +2396,22 @@ class MainActivity : Activity() {
         val extensions=arrayOf("html","txt","pdf","jpg")
         val mimes=arrayOf("text/html","text/plain","application/pdf","image/jpeg")
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
+        val pageTimestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val timestampedBase = "${title}_$pageTimestamp"
+
         AlertDialog.Builder(this).setTitle("Save Page — انتخاب فرمت")
             .setItems(formats){_,which->
-                val fileName=if(title.endsWith("."+extensions[which],true)) title else "$title.${extensions[which]}"
+                val fileName="$timestampedBase.${extensions[which]}"
                 if(extensions[which]=="pdf"){
-                    try { val pm=getSystemService(PRINT_SERVICE) as PrintManager; pm.print(fileName.removeSuffix(".pdf"),w.createPrintDocumentAdapter(fileName),PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setResolution(PrintAttributes.Resolution("sbb", "InWorking PDF", 300, 300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()) }
-                    catch(e:Exception){toast("PDF در دسترس نیست: ${e.message}")}
+                    try {
+                        val printCss = "(function(){var id='inworking-savepage-print-spacing';var old=document.getElementById(id);if(old)old.remove();var st=document.createElement('style');st.id=id;st.textContent='@page{margin:0!important;}html,body{margin:0!important;padding:0!important;}';(document.head||document.documentElement).appendChild(st);return true;})()"
+                        w.evaluateJavascript(printCss) {
+                            try {
+                                val pm=getSystemService(PRINT_SERVICE) as PrintManager
+                                pm.print(fileName.removeSuffix(".pdf"),w.createPrintDocumentAdapter(fileName),PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setResolution(PrintAttributes.Resolution("sbb", "InWorking PDF", 300, 300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build())
+                            } catch(e:Exception) { toast("PDF در دسترس نیست: ${e.message}") }
+                        }
+                    } catch(e:Exception){toast("PDF در دسترس نیست: ${e.message}")}
                 } else {
                     pendingPageSave=PendingPageSave(w,extensions[which],fileName)
                     val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type=mimes[which];putExtra(Intent.EXTRA_TITLE,fileName)}
@@ -2386,7 +2422,7 @@ class MainActivity : Activity() {
     private fun writePageToUri(item:PendingPageSave,uri:Uri){
         if (item.format == "jpg") { saveFullPageJpeg(item.web, uri); return }
         val script = if(item.format=="txt") {
-            """(function(){return document.body ? document.body.innerText : document.documentElement.innerText})()"""
+            """(function(){var t=document.body ? document.body.innerText : document.documentElement.innerText;return (t||'').replace(/^\s+|\s+$/g,'')})()"""
         } else {
             // Keep semantic HTML, links, tables, embedded style blocks and inline styles.
             // Remove heavy media, executable scripts and external resource dependencies.
@@ -2426,6 +2462,9 @@ class MainActivity : Activity() {
                     var base=head.querySelector('base');
                     if(!base){base=document.createElement('base');head.insertBefore(base,head.firstChild);}
                     base.setAttribute('href',location.href||'');
+                    var spacing=head.querySelector('#inworking-saved-page-spacing');
+                    if(!spacing){spacing=document.createElement('style');spacing.id='inworking-saved-page-spacing';head.appendChild(spacing);}
+                    spacing.textContent='html,body{margin:0!important;padding:0!important;}';
                 }
                 var html='<!doctype html>\\n'+copy.outerHTML;
                 return JSON.stringify({title:document.title||'InWorking Page',url:location.href||'',html:html});

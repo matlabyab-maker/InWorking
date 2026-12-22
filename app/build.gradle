@@ -19,8 +19,8 @@ android {
         applicationId 'com.inworking.browser'
         minSdk 23
         targetSdk 35
-        versionCode 84
-        versionName '5.63'
+        versionCode 86
+        versionName '5.65'
     }
 
     compileOptions {

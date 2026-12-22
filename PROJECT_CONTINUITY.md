@@ -96,3 +96,19 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 ## Build and test status for 5.63
 - Updated source and version metadata; ZIP structure and archive integrity checked.
 - Android Gradle/APK build and on-device verification have not been run in this environment. The reported `ViewGroup` import is present in the source.
+
+
+## Latest implemented change (5.64 — 2026-12-22)
+- Increased the fixed Text Size / control strip height from 28dp to 31dp (+3dp).
+- Moved the Hide control out of the upper address row into the fixed Text Size control strip.
+- Added a compact bordered clock/battery indicator to the same strip. It uses the existing live status updater and shows HH:mm:ss plus battery percentage.
+- Reduced the tabs/navigation row from 40dp to 38dp (-2dp) and resized its internal controls to fit the shorter row.
+- Save Page now appends a local date-and-time suffix (`yyyyMMdd_HHmmss`) to every exported format: HTML, TXT, PDF and JPG. The original extension remains at the end.
+- App version changed from 5.63 / code 84 to 5.64 / code 85.
+
+## Build and test status for 5.64
+- Source edits, requested dimensions, timestamp naming logic, version metadata and ZIP integrity checked.
+- Android Gradle/APK build and on-device verification have not been run in this environment. Do not describe this version as APK-build-verified.
+
+
+نسخه 5.65: فاصله‌های خالی ابتدا و انتهای TXT و حاشیه‌های HTML/PDF در خروجی Save Page حذف/صفر شدند. Build و آزمون دستگاه انجام نشده است.

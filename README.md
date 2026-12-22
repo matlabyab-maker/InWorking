@@ -4,7 +4,7 @@ Android browser project.
 
 ## Configuration
 - Application ID / namespace: `com.inworking.browser`
-- Version name: `5.56`; version code: `77`
+- Version name: `5.65`; version code: `86`
 - Compile SDK: `35`; minimum SDK: `23`
 - Java/Kotlin JVM target: `17`
 
@@ -110,3 +110,19 @@ The Files toolbar action no longer clicks any menu item or anchor whose label co
 - Temporary white report strip below page progress is 14dp high (matching the progress-track container) and remains visible for four seconds per report. The former top report row stays hidden.
 - Cloudflare `Download index.js` remains available: choose a Worker, retrieve its current source through the configured bridge, then save as `<worker>-index.js` using Android's document picker.
 - Version: 5.63 / versionCode 84. Build and device verification are still pending.
+
+
+## InWorking 5.65 (2026-12-22)
+- Text Size control strip increased by 3dp; Hide moved into that strip.
+- Added a compact live clock/battery box to the control strip.
+- Tabs row shortened by 2dp; internal controls resized to fit.
+- Save Page filenames now include local date and time for HTML, TXT, PDF and JPG exports.
+- Build/device verification remains pending.
+
+
+## InWorking 5.65 (2026-12-22)
+- حذف فاصله‌های ابتدا و انتهای متن خروجی TXT.
+- حذف حاشیه و فاصله پیش‌فرض بالا و پایین در خروجی HTML ذخیره‌شده.
+- اعمال CSS چاپ بدون حاشیه برای PDF و حفظ تنظیم NO_MARGINS.
+- نسخه برنامه: 5.65؛ versionCode: 86.
+- Build و آزمون روی دستگاه در این مرحله انجام نشده است.

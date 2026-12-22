@@ -42,3 +42,18 @@ Verification:
 - Checked changed source markers and version metadata.
 - ZIP integrity checked successfully.
 - Gradle/APK build and device test were not run in this environment.
+
+
+InWorking 5.64 — تغییرات قطعی (2026-12-22)
+
+1. ارتفاع نوار ثابت Text Size از 28dp به 31dp افزایش یافت (+3dp).
+2. دکمه Hide از ردیف بالایی به نوار Text Size منتقل شد.
+3. کادر کوچک ساعت و درصد باتری با نمایش ساعت HH:mm:ss به نوار Text Size افزوده شد.
+4. ارتفاع ردیف تب‌ها از 40dp به 38dp کاهش یافت (-2dp) و کنترل‌های داخلی برای جلوگیری از بریدگی متناسب شدند.
+5. نام فایل ذخیره صفحه در همه قالب‌ها (HTML، TXT، PDF و JPG) با تاریخ و ساعت محلی به شکل yyyyMMdd_HHmmss تکمیل می‌شود و پسوند اصلی حفظ می‌شود.
+6. نسخه برنامه: 5.64 / versionCode 85.
+
+وضعیت بررسی: تغییرات کد و ساختار ZIP بررسی شد؛ ساخت APK با Gradle و آزمایش روی دستگاه انجام نشده است.
+
+
+نسخه 5.65: فاصله‌های خالی ابتدا و انتهای TXT و حاشیه‌های HTML/PDF در خروجی Save Page حذف/صفر شدند. Build و آزمون دستگاه انجام نشده است.

@@ -1,0 +1,6 @@
+From: <Saved by InWorking>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش InWorking 5.65</title><style>body{font-family:Tahoma,Arial;line-height:1.9;margin:24px;color:#222}h1{font-size:22px}li{margin:6px 0}</style><h1>گزارش تغییرات InWorking 5.65</h1><p>تاریخ: ۱۴۰۵/۱۰/۰۱</p><h2>تغییر انجام‌شده</h2><ul><li>در فایل TXT، فاصله‌های خالی ابتدا و انتهای متن حذف می‌شوند.</li><li>در فایل HTML سبک ذخیره‌شده، حاشیه و padding پیش‌فرض html/body صفر می‌شود.</li><li>در خروجی PDF، CSS چاپ برای حذف حاشیه صفحه اضافه شده و تنظیم NO_MARGINS حفظ شده است.</li></ul><h2>نسخه</h2><p>versionName: 5.65 — versionCode: 86</p><h2>وضعیت بررسی</h2><p>تغییرات سورس اعمال شده‌اند. Build Gradle و آزمون روی دستگاه انجام نشده‌اند؛ بنابراین موفقیت کامپایل و رفتار نهایی PDF باید بررسی شود.</p></html>
