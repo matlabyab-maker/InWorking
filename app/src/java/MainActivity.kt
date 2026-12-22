@@ -80,6 +80,7 @@ class MainActivity : Activity() {
     private lateinit var tabsButton: Button
     private lateinit var controlStatusInfo: TextView
     private lateinit var batteryStatusInfo: TextView
+    private var batteryPercentForIcon: Int = 0
     private var numberTextPopup: android.widget.PopupWindow? = null
     private var numberTextTypedWord: String = ""
     private val numberTextScrollViews = mutableListOf<android.widget.ScrollView>()
@@ -306,6 +307,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         aiAccessTokenForSession = loadAiTokenSecurely()
+        seedDefaultFavorites()
         window.statusBarColor = Color.rgb(255, 224, 190)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255, 218, 155)) }
@@ -316,12 +318,14 @@ class MainActivity : Activity() {
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
         top.addView(address, weight(1.22f, 20))
-        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }, weight(.40f,20))
+        top.setPadding(0, 0, 0, 0)
+        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }.apply { setPadding(0, 0, 0, 0) }, weight(.40f,20))
         downloadsButton = button("Downloads", 9f, Color.rgb(255,247,208)) { downloads() }
+        downloadsButton.setPadding(0, 0, 0, 0)
         top.addView(downloadsButton, weight(.48f,20))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
-        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }, weight(.43f,20))
-        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }, weight(.43f,20))
+        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,20))
+        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,20))
         homeTopRow = top
         root.addView(top, LinearLayout.LayoutParams(-1, dp(20)))
 
@@ -518,7 +522,28 @@ class MainActivity : Activity() {
             contentDescription = "ساعت دستگاه"
         }
         batteryStatusInfo = TextView(this).apply {
-            text = "▰ --%"
+            text = "--%"
+            val pencilBattery = object : android.graphics.drawable.Drawable() {
+                private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                override fun draw(canvas: android.graphics.Canvas) {
+                    val b = bounds
+                    val h = b.height().toFloat()
+                    val body = android.graphics.RectF(b.left.toFloat(), b.top + h * .22f, b.left + h * 1.55f, b.bottom - h * .22f)
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeWidth = dp(1).toFloat()
+                    paint.color = Color.WHITE
+                    canvas.drawRoundRect(body, h * .22f, h * .22f, paint)
+                    paint.style = android.graphics.Paint.Style.FILL
+                    canvas.drawRect(body.right, body.centerY() - h * .13f, body.right + h * .16f, body.centerY() + h * .13f, paint)
+                    val fillWidth = (body.width() - dp(3)) * (batteryPercentForIcon / 100f)
+                    canvas.drawRoundRect(android.graphics.RectF(body.left + dp(1), body.top + dp(1), body.left + dp(1) + fillWidth, body.bottom - dp(1)), h * .12f, h * .12f, paint)
+                }
+                override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+                override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            }.apply { setBounds(0, 0, dp(22), dp(18)) }
+            setCompoundDrawables(null, null, pencilBattery, null)
+            compoundDrawablePadding = dp(2)
             textSize = 15f
             includeFontPadding = false
             gravity = Gravity.CENTER
@@ -591,7 +616,7 @@ class MainActivity : Activity() {
                 child.minimumHeight = 0
             }
         }
-        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(28)))
+        root.addView(homeControlStrip, LinearLayout.LayoutParams(-1, dp(32)))
 
         homeBottomRow = bottom
         // Main bottom toolbar height exactly matches the Send button height.
@@ -2013,7 +2038,11 @@ class MainActivity : Activity() {
         val scale = batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
         val percent = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else -1
         controlStatusInfo.text = clock
-        if (::batteryStatusInfo.isInitialized) batteryStatusInfo.text = if (percent >= 0) "▰ $percent%" else "▰ --%"
+        batteryPercentForIcon = percent.coerceIn(0, 100)
+        if (::batteryStatusInfo.isInitialized) {
+            batteryStatusInfo.text = if (percent >= 0) "$percent%" else "--%"
+            batteryStatusInfo.compoundDrawables?.getOrNull(2)?.invalidateSelf()
+        }
         controlStatusInfo.contentDescription = "ساعت $clock"
         if (::batteryStatusInfo.isInitialized) batteryStatusInfo.contentDescription = "شارژ باتری ${if (percent >= 0) "$percent درصد" else "نامشخص"}"
     }
@@ -2940,6 +2969,25 @@ class MainActivity : Activity() {
         val array = org.json.JSONArray()
         records.forEach { array.put(it) }
         prefs.edit().putString(key, array.toString()).apply()
+    }
+
+    private fun seedDefaultFavorites() {
+        val defaults = listOf(
+            "ChatGPT" to "https://chatgpt.com/",
+            "GitHub" to "https://github.com/",
+            "Internet Archive" to "https://archive.org/",
+            "Cloudflare" to "https://www.cloudflare.com/"
+        )
+        val items = readRecords("favorites")
+        val existing = items.map { it.optString("url").trimEnd('/') }.toMutableSet()
+        var changed = false
+        defaults.forEach { (title, url) ->
+            if (existing.add(url.trimEnd('/'))) {
+                items.add(org.json.JSONObject().put("url", url).put("title", title).put("time", 0L))
+                changed = true
+            }
+        }
+        if (changed) writeRecords("favorites", items.take(300))
     }
 
     private fun addFavorite() {
