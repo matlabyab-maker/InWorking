@@ -237,3 +237,10 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 - خطاهای `max()`، انتساب `max` و `progress` در همان عبارت، پیامد حل‌نشدن نوع `ProgressBar` بودند؛ کد تنظیم نوار پیشرفت بدون تغییر رفتاری حفظ شد.
 - نسخه برنامه: 5.88؛ versionCode: 109.
 - Build واقعی Gradle/Android در این محیط اجرا نشده است؛ نتیجه Build باید در GitHub Actions بررسی شود.
+
+## آخرین تغییر — نسخه 5.89
+- ساعت: 14sp (بزرگ‌تر از نسخه قبل).
+- درصد باتری: 12sp (کمی کوچک‌تر).
+- ردیف بالایی شامل نوار نشانی و دکمه Downloads: دقیقاً 23dp.
+- versionCode: 110.
+- Build اندروید در این محیط اجرا/تأیید نشده است؛ پس از Push، نتیجه GitHub Actions باید بررسی شود.

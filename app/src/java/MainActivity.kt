@@ -526,7 +526,7 @@ class MainActivity : Activity() {
         homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 1.05f))
         controlStatusInfo = TextView(this).apply {
             text = "--:--:--"
-            textSize = 12f
+            textSize = 14f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -563,7 +563,7 @@ class MainActivity : Activity() {
             }.apply { setBounds(0, 0, dp(12), dp(16)) }
             setCompoundDrawables(null, null, pencilBattery, null)
             compoundDrawablePadding = dp(1)
-            textSize = 13f
+            textSize = 12f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -842,12 +842,11 @@ class MainActivity : Activity() {
                 .putBoolean("home_layout_compact_20261219_applied", true)
                 .apply()
         }
-        // v5.87: force the complete upper row (address + GO + Downloads + Favorites + History)
-        // to exactly 20dp, overriding any previously saved 33dp sizing preference.
-        if (!prefs.getBoolean("home_top_row_20dp_v587_applied", false)) {
+        // v5.89: set the complete upper row (address + GO + Downloads + Favorites + History) to 23dp.
+        if (!prefs.getBoolean("home_top_row_23dp_v589_applied", false)) {
             prefs.edit()
-                .putInt("home_top_height", 20)
-                .putBoolean("home_top_row_20dp_v587_applied", true)
+                .putInt("home_top_height", 23)
+                .putBoolean("home_top_row_23dp_v589_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_tabs_height_v564_applied", false)) {
