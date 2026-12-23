@@ -1,0 +1,7 @@
+From: <Saved by InWorking>
+Subject: InWorking 5.88 - گزارش اصلاح خطای کامپایل
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>InWorking 5.88</title></head><body style="font-family:Tahoma,Arial;line-height:1.9;margin:28px"><h2>گزارش نسخه InWorking 5.88</h2><p><b>نسخه:</b> 5.88 — <b>versionCode:</b> 109</p><h3>اصلاح انجام‌شده</h3><ul><li>افزودن import صریح <code>android.widget.ProgressBar</code> در فایل <code>app/src/java/DownloadActivity.kt</code>.</li><li>خطاهای مرتبط با <code>max</code> و <code>progress</code> ناشی از ناشناخته‌بودن نوع ProgressBar بودند؛ عبارت محاسبه درصد پیشرفت حفظ شد.</li></ul><h3>آزمون‌ها و محدودیت</h3><ul><li>بررسی ایستای import و محل استفاده انجام شد.</li><li>Build واقعی Gradle/Android در این محیط انجام نشده؛ تأیید نهایی نیازمند اجرای GitHub Actions است.</li></ul></body></html>

@@ -230,3 +230,10 @@ Build the project with Android Studio or the user's configured GitHub Actions wo
 
 ## آخرین تغییر — 5.87
 ارتفاع کامل ردیف بالایی (نوار نشانی و دکمه Downloads و سایر دکمه‌های آن) دقیقاً ۲۰dp شد. مهاجرت یک‌باره مقدار ذخیره‌شده قدیمی ۳۳dp را به ۲۰dp بازنویسی می‌کند.
+
+
+## رفع خطای کامپایل — InWorking 5.88 (۲۳ دسامبر ۲۰۲۶)
+- خطای `Unresolved reference: ProgressBar` در `DownloadActivity.kt` با افزودن `import android.widget.ProgressBar` رفع شد.
+- خطاهای `max()`، انتساب `max` و `progress` در همان عبارت، پیامد حل‌نشدن نوع `ProgressBar` بودند؛ کد تنظیم نوار پیشرفت بدون تغییر رفتاری حفظ شد.
+- نسخه برنامه: 5.88؛ versionCode: 109.
+- Build واقعی Gradle/Android در این محیط اجرا نشده است؛ نتیجه Build باید در GitHub Actions بررسی شود.
