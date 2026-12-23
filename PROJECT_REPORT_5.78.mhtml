@@ -1,5 +1,0 @@
-From: <Saved by InWorking>
-Subject: گزارش تغییرات InWorking 5.78
-Content-Type: text/html; charset=utf-8
-
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش InWorking 5.78</title><body style="font-family:tahoma,sans-serif;line-height:1.9"><h2>گزارش نسخه 5.78</h2><h3>انجام‌شده در کد</h3><ul><li>کاهش فضای خالی و حاشیه داخلی دکمه‌های ردیف نشانی صفحه.</li><li>افزایش ارتفاع نوار کنترل فلش‌ها از 28dp به 32dp.</li><li>افزودن نشانک‌های پیش‌فرض ChatGPT، GitHub، Internet Archive و Cloudflare بدون حذف نشانک‌های قبلی و بدون افزودن تکراری.</li><li>جایگزینی نماد بلوکی باتری با نماد ترسیمی باتری قلمی و نمایش درصد شارژ.</li><li>بررسی آیکون برنامه: تصاویر فعلی در همه چگالی‌ها تمام‌صفحه و بدون شفافیت هستند؛ تغییری که کیفیت آیکون را کاهش دهد اعمال نشد.</li></ul><p>نسخه: 5.78 — versionCode: 99</p><h3>موارد تأییدنشده</h3><p>سلامت آرشیو و بررسی ایستای فایل‌ها قابل انجام است؛ Build واقعی Android/Gradle و نصب روی دستگاه در این محیط اجرا نشده است.</p></body></html>

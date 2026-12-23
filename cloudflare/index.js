@@ -202,6 +202,106 @@ async function cloudflareApi(env, path, options = {}) {
   };
 }
 
+
+function decodeNewsXml(value) {
+  return String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      try { return Number.isFinite(code) ? String.fromCodePoint(code) : ""; }
+      catch { return ""; }
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      try { return Number.isFinite(code) ? String.fromCodePoint(code) : ""; }
+      catch { return ""; }
+    })
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ({
+      amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"
+    })[name])
+    .trim();
+}
+
+function newsTag(block, tag) {
+  const match = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i"));
+  return match ? decodeNewsXml(match[1]) : "";
+}
+
+async function fetchLatestNews(category) {
+  const queries = {
+    politics: "(ایران OR سیاست ایران OR خاورمیانه OR جهان) when:2d",
+    incidents: "(حوادث ایران OR تصادف OR آتش‌سوزی OR زلزله OR سیل) when:2d"
+  };
+  const query = queries[category];
+  if (!query) return { ok: false, error: "دسته خبری معتبر نیست." };
+
+  const feedUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=fa&gl=IR&ceid=IR:fa`;
+  const response = await fetch(feedUrl, {
+    headers: {
+      "accept": "application/rss+xml, application/xml, text/xml",
+      "user-agent": "InWorking-News/1.0"
+    },
+    signal: AbortSignal.timeout(9000)
+  });
+
+  if (!response.ok) {
+    throw new Error(`منبع RSS با کد HTTP ${response.status} پاسخ داد.`);
+  }
+
+  const xml = await response.text();
+  if (!xml || xml.length > 1_500_000) {
+    throw new Error("پاسخ RSS خالی یا بزرگ‌تر از حد مجاز است.");
+  }
+
+  const now = Date.now();
+  const minimumTime = now - 48 * 60 * 60 * 1000;
+  const articles = [];
+  const seen = new Set();
+  const itemPattern = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi;
+  let match;
+
+  while ((match = itemPattern.exec(xml)) && articles.length < 30) {
+    const item = match[1];
+    const title = newsTag(item, "title");
+    const link = newsTag(item, "link");
+    const published = newsTag(item, "pubDate");
+    const publishedAt = Date.parse(published);
+
+    // Reject missing, malformed, older-than-48h, and future-dated entries.
+    if (!title || !/^https?:\/\//i.test(link) ||
+        !Number.isFinite(publishedAt) ||
+        publishedAt < minimumTime || publishedAt > now + 60 * 60 * 1000) {
+      continue;
+    }
+
+    const normalizedTitle = title.toLocaleLowerCase("fa").replace(/[\s\p{P}]+/gu, " ").trim();
+    const identity = normalizedTitle || link;
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+
+    const source = newsTag(item, "source") ||
+      (() => { try { return new URL(link).hostname.replace(/^www\\./, ""); } catch { return "منبع نامشخص"; } })();
+
+    articles.push({
+      title,
+      url: link,
+      source,
+      published: new Date(publishedAt).toISOString()
+    });
+  }
+
+  articles.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+  return {
+    ok: true,
+    category,
+    articles: articles.slice(0, 15),
+    count: Math.min(articles.length, 15),
+    source: "Google News RSS",
+    freshnessHours: 48,
+    checkedAt: new Date(now).toISOString()
+  };
+}
+
 function apiError(api) {
   return json({
     ok: false,
@@ -251,6 +351,25 @@ export default {
         ok: false,
         error: "Unauthorized"
       }, 401);
+    }
+
+
+    // Fresh news from Google News RSS. No generated or cached old headlines.
+    if (url.pathname === "/v1/news" && request.method === "GET") {
+      const category = url.searchParams.get("category") || "";
+      if (!["politics", "incidents"].includes(category)) {
+        return json({ ok: false, error: "دسته خبری باید politics یا incidents باشد." }, 400);
+      }
+
+      try {
+        const result = await fetchLatestNews(category);
+        return json(result);
+      } catch (error) {
+        return json({
+          ok: false,
+          error: `دریافت خبر تازه ناموفق بود: ${String(error?.message || error).slice(0, 220)}`
+        }, 502);
+      }
     }
 
     // Text assistant

@@ -1,0 +1,6 @@
+From: <Saved by InWorking>
+Subject: InWorking 5.87
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش اصلاحات InWorking 5.87</title><body style="font-family:sans-serif;line-height:1.9;margin:2em"><h1>گزارش اصلاح ردیف بالایی InWorking</h1><p>نسخه 5.87 — Version Code: 108 — ۲۳ دسامبر ۲۰۲۶</p><h2>اصلاح انجام‌شده</h2><ul><li>ارتفاع کل کادر ردیف بالایی شامل نوار نشانی و دکمه‌های GO، Downloads، Favorites و History دقیقاً ۲۰dp شد.</li><li>مهاجرت یک‌باره مقدار ذخیره‌شده قبلی ۳۳dp را به ۲۰dp تغییر می‌دهد تا تنظیم در نصب‌های ارتقایافته نیز اعمال شود.</li><li>مقدار پیش‌فرض ردیف بالا در تنظیم اندازه ردیف‌ها نیز ۲۰dp شد.</li></ul><h2>آزمون و محدودیت</h2><ul><li>تغییرات سورس و فراداده نسخه بررسی شدند.</li><li>Build واقعی Gradle و آزمایش روی دستگاه انجام نشده است.</li></ul></body></html>

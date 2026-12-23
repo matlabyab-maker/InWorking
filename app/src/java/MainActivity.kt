@@ -442,7 +442,7 @@ class MainActivity : Activity() {
         }
         progressTrack.addView(progress, FrameLayout.LayoutParams(-1, dp(2), Gravity.CENTER_VERTICAL))
         progressTrack.addView(progressPlane, FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER_VERTICAL or Gravity.LEFT))
-        root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(14)))
+        root.addView(progressTrack, LinearLayout.LayoutParams(-1, dp(10)))
         // The report is text-only: no bar, border, fill, or extra layout height.
         // It floats briefly over the page content without changing toolbar geometry.
         host = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
@@ -738,7 +738,7 @@ class MainActivity : Activity() {
         homeNewsSeparators.clear()
         listOf(topNewsRow, middleNewsRow, bottomNewsRow, eastAsiaNewsRow).forEachIndexed { index, pair ->
             homeNewsRows.add(pair.first)
-            newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(17)))
+            newsPanel.addView(pair.first, LinearLayout.LayoutParams(-1, dp(14)))
             if (index < 3) {
                 val separator = View(this).apply { setBackgroundColor(Color.rgb(170,195,215)) }
                 homeNewsSeparators.add(separator)
@@ -773,7 +773,7 @@ class MainActivity : Activity() {
         // Add defaults only for the new fourth bar; preserve all existing user sizing choices.
         if (!prefs.getBoolean("news_east_asia_bar_v1_applied", false)) {
             prefs.edit()
-                .putInt("home_news3_height", 17).putInt("home_news3_font", 14).putInt("home_news3_width", 100).putBoolean("home_news3_fill", true)
+                .putInt("home_news3_height", 14).putInt("home_news3_font", 13).putInt("home_news3_width", 100).putBoolean("home_news3_fill", true)
                 .putBoolean("news_east_asia_bar_v1_applied", true)
                 .apply()
         }
@@ -781,13 +781,13 @@ class MainActivity : Activity() {
         // including devices that already stored older 20dp/30dp values.
         if (!prefs.getBoolean("home_compact_tickers_v523_applied", false)) {
             val sizing = prefs.edit().putInt("home_learning_height", 14).putInt("home_media_height", 14)
-            for (index in 0..3) sizing.putInt("home_news${index}_height", 17)
+            for (index in 0..3) sizing.putInt("home_news${index}_height", 14)
             sizing.putBoolean("home_compact_tickers_v523_applied", true).apply()
         }
         if (!prefs.getBoolean("home_text_screen_controls_250_v524_applied", false)) {
             prefs.edit()
                 .putInt("home_bottom_height", 120)
-                .putInt("home_news3_height", 17)
+                .putInt("home_news3_height", 14)
                 .putBoolean("home_text_screen_controls_250_v524_applied", true)
                 .apply()
         }
@@ -795,6 +795,19 @@ class MainActivity : Activity() {
             prefs.edit()
                 .putInt("home_bottom_height", 70)
                 .putBoolean("home_bottom_70dp_sendrow_v528_applied", true)
+                .apply()
+        }
+        if (!prefs.getBoolean("home_blue_news_rows_14dp_v586_applied", false)) {
+            prefs.edit()
+                .putInt("home_news0_height", 14)
+                .putInt("home_news1_height", 14)
+                .putInt("home_news2_height", 14)
+                .putInt("home_news3_height", 14)
+                .putInt("home_news0_font", 13)
+                .putInt("home_news1_font", 13)
+                .putInt("home_news2_font", 13)
+                .putInt("home_news3_font", 13)
+                .putBoolean("home_blue_news_rows_14dp_v586_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_bottom_row_match_buttons_v549_applied", false)) {
@@ -827,6 +840,14 @@ class MainActivity : Activity() {
                 .putInt("home_news2_height", 14).putInt("home_news2_font", 13)
                 .putInt("home_news3_height", 14).putInt("home_news3_font", 13)
                 .putBoolean("home_layout_compact_20261219_applied", true)
+                .apply()
+        }
+        // v5.87: force the complete upper row (address + GO + Downloads + Favorites + History)
+        // to exactly 20dp, overriding any previously saved 33dp sizing preference.
+        if (!prefs.getBoolean("home_top_row_20dp_v587_applied", false)) {
+            prefs.edit()
+                .putInt("home_top_height", 20)
+                .putBoolean("home_top_row_20dp_v587_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_tabs_height_v564_applied", false)) {
@@ -2967,7 +2988,7 @@ class MainActivity : Activity() {
     private fun compactBaseHeight(key: String, view: View): Int {
         val defaults = mapOf(
             "top" to 50, "report" to 20, "tabs" to 45, "progress" to 8,
-            "media" to 27, "learning" to 27, "news0" to 17, "news1" to 17, "news2" to 17, "news3" to 17,
+            "media" to 27, "learning" to 27, "news0" to 14, "news1" to 14, "news2" to 14, "news3" to 14,
             "bottom" to 70
         )
         val fallback = defaults[key] ?: ((view.layoutParams?.height ?: dp(40)) / resources.displayMetrics.density).toInt()
@@ -3264,7 +3285,7 @@ class MainActivity : Activity() {
                 transientReportHideTask?.let { projectReportHandler.removeCallbacks(it) }
                 val hideTask = Runnable { strip.visibility = View.GONE; strip.text = "" }
                 transientReportHideTask = hideTask
-                projectReportHandler.postDelayed(hideTask, 4_000L)
+                projectReportHandler.postDelayed(hideTask, 3_000L)
             }
         }
     }
@@ -6214,8 +6235,8 @@ class MainActivity : Activity() {
         val visibleRows = homeNewsRows.filter { it.visibility == View.VISIBLE }
         val visibleSeparators = homeNewsSeparators.count { it.visibility == View.VISIBLE }
         val rowsHeight = visibleRows.sumOf { row ->
-            val px = row.layoutParams?.height ?: dp(17)
-            if (px > 0) px else dp(17)
+            val px = row.layoutParams?.height ?: dp(14)
+            if (px > 0) px else dp(14)
         }
         val heightPx = if (visibleRows.isEmpty()) 0 else rowsHeight + dp(visibleSeparators) + dp(2)
         homeNewsFrame.layoutParams?.let { lp ->
@@ -6263,7 +6284,7 @@ class MainActivity : Activity() {
 
     private fun homeSizingTargets(): List<HomeSizingTarget> {
         val targets = mutableListOf<HomeSizingTarget>()
-        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 33, 14))
+        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 20, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
         if (::homeMediaBar.isInitialized) targets.add(HomeSizingTarget("media", "ردیف زیرنویس شبکه‌های خبری", homeMediaBar, 14, 11))
