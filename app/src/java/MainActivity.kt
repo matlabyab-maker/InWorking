@@ -43,6 +43,8 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import java.util.concurrent.Executors
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -293,7 +295,7 @@ class MainActivity : Activity() {
     private data class PendingDownload(val url: String, val fileName: String, val mime: String, val userAgent: String, val cookies: String?, val referer: String?)
     private var pendingSaveAs: PendingDownload? = null
     private val saveAsRequest = 702
-    private data class PendingPageSave(val web: WebView, val format: String, val fileName: String)
+    private data class PendingPageSave(val web: WebView, val format: String, val fileName: String, val clipboardText: String? = null)
     private var pendingPageSave: PendingPageSave? = null
     private val pageSaveRequest = 703
     private val blobSaveAsRequest = 704
@@ -312,22 +314,28 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.rgb(255, 218, 155)) }
         address = EditText(this).apply {
-            setSingleLine(true); textSize = 14f; setTextColor(Color.BLACK); setHintTextColor(Color.LTGRAY); setPadding(dp(5), 0, dp(3), 0)
+            setSingleLine(true); textSize = 14f; setTextColor(Color.BLACK); setHintTextColor(Color.LTGRAY)
+            includeFontPadding = false
+            minHeight = 0; minimumHeight = 0
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), 0, dp(3), 0)
             hint = "example"; setText("https://chatgpt.com/"); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
-            setBackgroundColor(Color.WHITE)
+            // A flat drawable avoids the default EditText background's vertical inset.
+            background = android.graphics.drawable.ColorDrawable(Color.WHITE)
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
-        top.addView(address, weight(1.22f, 20))
+        val addressBarHeightDp = 20
+        top.addView(address, weight(1.22f, addressBarHeightDp))
         top.setPadding(0, 0, 0, 0)
-        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }.apply { setPadding(0, 0, 0, 0) }, weight(.40f,20))
+        top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }.apply { setPadding(0, 0, 0, 0) }, weight(.40f,addressBarHeightDp))
         downloadsButton = button("Downloads", 9f, Color.rgb(255,247,208)) { downloads() }
         downloadsButton.setPadding(0, 0, 0, 0)
-        top.addView(downloadsButton, weight(.48f,20))
+        top.addView(downloadsButton, weight(.48f,addressBarHeightDp))
         // Dedicated general-purpose page scrolling controls are placed in the fixed control strip below.
-        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,20))
-        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,20))
+        top.addView(button("Favorites", 10f, Color.rgb(255,205,145)) { showFavorites() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,addressBarHeightDp))
+        top.addView(button("History", 10f, Color.rgb(255,205,145)) { showHistory() }.apply { setPadding(0, 0, 0, 0) }, weight(.43f,addressBarHeightDp))
         homeTopRow = top
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(20)))
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(addressBarHeightDp)))
 
         // Project report ticker: fixed directly beneath the address bar.
         val projectReportRow = LinearLayout(this).apply {
@@ -460,37 +468,37 @@ class MainActivity : Activity() {
             "Files" to { pageFile() }
         )
         // Setup is the leftmost button in the bottom toolbar.
-        bottom.addView(button("Setup", 13f, Color.rgb(255,183,115)) { setup() },
+        bottom.addView(button("Setup", 26f, Color.rgb(255,183,115)) { setup() },
             LinearLayout.LayoutParams(0, dp(60), 0.72f))
         items.forEachIndexed { i, item ->
             // Favorites and History are now in the upper toolbar; keep their actions there only.
             if (item.first != "Favorites" && item.first != "History") {
                 bottom.addView(
-                    button(item.first, if(i==0||i==1) 10f else 14f, if(i%2==0) Color.rgb(255,247,208) else Color.rgb(255,239,180), item.second),
+                    button(item.first, if(i==0||i==1) 20f else 28f, if(i%2==0) Color.rgb(255,247,208) else Color.rgb(255,239,180), item.second),
                     LinearLayout.LayoutParams(0, dp(60), 0.78f)
                 )
             }
             if (i == 1) {
                 // Go remains a navigation button and never displays download status.
-                goButton = button("Go", 14f, Color.rgb(255,224,75)) { navigate() }
+                goButton = button("Go", 28f, Color.rgb(255,224,75)) { navigate() }
                 bottom.addView(goButton, LinearLayout.LayoutParams(0, dp(60), 0.82f))
             }
         }
         bottom.addView(View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) }, LinearLayout.LayoutParams(dp(1), dp(60)))
         bottom.addView(
-            button("Save Page", 10f, Color.rgb(255,183,115)) { savePage() },
+            button("Save Page", 20f, Color.rgb(255,183,115)) { savePage() },
             LinearLayout.LayoutParams(0, dp(60), 0.82f)
         )
         bottom.addView(
-            button("Cloudflare", 12f, Color.rgb(255,196,125)) { showCloudflareHub() },
+            button("Cloudflare", 24f, Color.rgb(255,196,125)) { showCloudflareHub() },
             LinearLayout.LayoutParams(0, dp(60), 1.00f)
         )
         bottom.addView(
-            button("Cloudflare Answer", 10f, Color.rgb(255,224,170)) { showAiAssistant() },
+            button("Cloudflare Answer", 20f, Color.rgb(255,224,170)) { showAiAssistant() },
             LinearLayout.LayoutParams(0, dp(60), 1.18f)
         )
         bottom.addView(
-            button("Send",24f,Color.rgb(255,247,208)) { pageSend() },
+            button("Send",48f,Color.rgb(255,247,208)) { pageSend() },
             LinearLayout.LayoutParams(dp(110),dp(60))
         )
         homeControlStrip = LinearLayout(this).apply {
@@ -499,14 +507,14 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(255, 244, 205))
         }
         homeControlStrip.addView(
-            button("Text Size", 11f, Color.rgb(255,247,208)) { textSize() },
+            button("Text Size", 22f, Color.rgb(255,247,208)) { textSize() },
             LinearLayout.LayoutParams(0, -1, 1f)
         )
         homeControlStrip.addView(
-            button("Full Screen", 10f, Color.rgb(255,239,180)) { fullscreen() },
+            button("Full Screen", 20f, Color.rgb(255,239,180)) { fullscreen() },
             LinearLayout.LayoutParams(0, -1, 0.95f)
         )
-        val chatGptButton = button("ChatGPT", 9f, Color.rgb(255,205,145)) {
+        val chatGptButton = button("ChatGPT", 18f, Color.rgb(255,205,145)) {
             address.setText("https://chatgpt.com/")
             navigate()
         }
@@ -518,7 +526,7 @@ class MainActivity : Activity() {
         homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 1.05f))
         controlStatusInfo = TextView(this).apply {
             text = "--:--:--"
-            textSize = 17f
+            textSize = 12f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -567,8 +575,8 @@ class MainActivity : Activity() {
             }
             contentDescription = "درصد شارژ باتری"
         }
-        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.55f).apply { setMargins(dp(3), 0, dp(3), 0) })
-        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 0.52f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        homeControlStrip.addView(controlStatusInfo, LinearLayout.LayoutParams(0, -1, 1.20f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        homeControlStrip.addView(batteryStatusInfo, LinearLayout.LayoutParams(0, -1, 0.62f).apply { setMargins(dp(2), 0, dp(2), 0) })
         // In RTL layout the first child is the rightmost: keep the clock/battery group at the right edge.
         homeControlStrip.removeView(controlStatusInfo)
         homeControlStrip.removeView(batteryStatusInfo)
@@ -577,16 +585,16 @@ class MainActivity : Activity() {
             View(this).apply { setBackgroundColor(Color.rgb(190,160,105)) },
             LinearLayout.LayoutParams(dp(1), -1)
         )
-        compactRowsButton = button("Compact Rows", 10f, Color.rgb(225,239,220)) {
+        compactRowsButton = button("Compact Rows", 20f, Color.rgb(225,239,220)) {
             showHomeCompactSettings()
         }
         compactRowsButton.text = "Compact Row"
-        compactRowsButton.textSize = 9f
+        compactRowsButton.textSize = 18f
         compactRowsButton.isSingleLine = true
         compactRowsButton.ellipsize = android.text.TextUtils.TruncateAt.END
         homeControlStrip.addView(compactRowsButton, LinearLayout.LayoutParams(0, -1, 0.9f))
         homeControlStrip.addView(
-            button("Fine Compact", 9f, Color.rgb(225,239,220)) { showFineCompactSettings() }.apply {
+            button("Fine Compact", 18f, Color.rgb(225,239,220)) { showFineCompactSettings() }.apply {
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 contentDescription = "Fine Compact: adjust selected row heights from 0 to 100"
@@ -598,17 +606,17 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(dp(1), -1)
         )
         homeControlStrip.addView(
-            button("Hide", 10f, Color.rgb(255,239,180)) { showHomeHideSettings() },
+            button("Hide", 20f, Color.rgb(255,239,180)) { showHomeHideSettings() },
             LinearLayout.LayoutParams(0, -1, 0.95f)
         )
         homeControlStrip.addView(
-            button("↑", 17f, Color.rgb(255,247,208)) { scroll(true) }.apply {
+            button("↑", 34f, Color.rgb(255,247,208)) { scroll(true) }.apply {
                 contentDescription = "Scroll page up"
             },
             LinearLayout.LayoutParams(0, -1, 0.55f)
         )
         homeControlStrip.addView(
-            button("↓", 17f, Color.rgb(255,247,208)) { scroll(false) }.apply {
+            button("↓", 34f, Color.rgb(255,247,208)) { scroll(false) }.apply {
                 contentDescription = "Scroll page down"
             },
             LinearLayout.LayoutParams(0, -1, 1.70f)
@@ -616,7 +624,7 @@ class MainActivity : Activity() {
         // RTL order: clock and battery are at the right of Hide.
         homeControlStrip.addView(controlStatusInfo, 0)
         homeControlStrip.addView(batteryStatusInfo, 1)
-        // Compact control row: keep every button within the fixed 28dp strip.
+        // Compact control row: enlarged labels are auto-fitted to each button width.
         for (i in 0 until homeControlStrip.childCount) {
             val child = homeControlStrip.getChildAt(i)
             if (child is Button) {
@@ -2599,9 +2607,21 @@ class MainActivity : Activity() {
     }
     private fun savePage(){
         val w=current()?:return
-        val formats=arrayOf("Lightweight HTML (.html)","Plain text (.txt)","PDF document (.pdf)","Full page image (.jpg)")
-        val extensions=arrayOf("html","txt","pdf","jpg")
-        val mimes=arrayOf("text/html","text/plain","application/pdf","image/jpeg")
+        val formats=arrayOf(
+            "Lightweight HTML (.html)",
+            "Plain text (.txt)",
+            "PDF document (.pdf)",
+            "Full page image (.jpg)",
+            "Excel table from copied text (.xlsx)"
+        )
+        val extensions=arrayOf("html","txt","pdf","jpg","xlsx")
+        val mimes=arrayOf(
+            "text/html",
+            "text/plain",
+            "application/pdf",
+            "image/jpeg",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
         val title=(w.title?:"InWorking_Page").replace(Regex("[\\/:*?\"<>|]"),"_").take(70).ifBlank{"InWorking_Page"}
         val pageTimestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val timestampedBase = "${title}_$pageTimestamp"
@@ -2620,7 +2640,27 @@ class MainActivity : Activity() {
                         }
                     } catch(e:Exception){toast("PDF در دسترس نیست: ${e.message}")}
                 } else {
-                    pendingPageSave=PendingPageSave(w,extensions[which],fileName)
+                    val copiedText = if (extensions[which] == "xlsx") {
+                        try {
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = clipboard.primaryClip
+                            if (clip == null || clip.itemCount == 0) {
+                                toast("ابتدا متن موردنظر را کپی کنید؛ سپس Excel را انتخاب کنید")
+                                return@setItems
+                            }
+                            (0 until clip.itemCount).mapNotNull { index ->
+                                clip.getItemAt(index).coerceToText(this)?.toString()
+                            }.filter { it.isNotEmpty() }.joinToString("\\n")
+                        } catch (e: Exception) {
+                            toast("خواندن متن کپی‌شده ممکن نشد: ${e.message}")
+                            return@setItems
+                        }
+                    } else null
+                    if (extensions[which] == "xlsx" && copiedText.isNullOrBlank()) {
+                        toast("متن کپی‌شده‌ای برای ساخت جدول وجود ندارد")
+                        return@setItems
+                    }
+                    pendingPageSave=PendingPageSave(w,extensions[which],fileName,copiedText)
                     val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type=mimes[which];putExtra(Intent.EXTRA_TITLE,fileName)}
                     try{startActivityForResult(intent,pageSaveRequest)}catch(e:Exception){pendingPageSave=null;toast("پنجره Save As باز نشد")}
                 }
@@ -2628,6 +2668,14 @@ class MainActivity : Activity() {
     }
     private fun writePageToUri(item:PendingPageSave,uri:Uri){
         if (item.format == "jpg") { saveFullPageJpeg(item.web, uri); return }
+        if (item.format == "xlsx") {
+            try {
+                writeCopiedTextAsExcel(item.clipboardText.orEmpty(), uri)
+            } catch (e: Exception) {
+                toast("ساخت فایل Excel ناموفق بود: ${e.message}")
+            }
+            return
+        }
         val script = if(item.format=="txt") {
             """(function(){var t=document.body ? document.body.innerText : document.documentElement.innerText;return (t||'').replace(/^\s+|\s+$/g,'')})()"""
         } else {
@@ -2698,6 +2746,72 @@ class MainActivity : Activity() {
             }
         }
     }
+    private fun writeCopiedTextAsExcel(copiedText: String, uri: Uri) {
+        val rows = copiedText.replace("\r\n", "\n").replace('\r', '\n')
+            .split('\n')
+            .filter { it.isNotBlank() }
+            .map { line -> line.split('\t').map { it.trimEnd() } }
+        if (rows.isEmpty()) throw IllegalStateException("متن کپی‌شده خالی است")
+
+        fun xml(value: String): String = buildString {
+            value.forEach { ch ->
+                when (ch) {
+                    '&' -> append("&amp;")
+                    '<' -> append("&lt;")
+                    '>' -> append("&gt;")
+                    '"' -> append("&quot;")
+                    '\'' -> append("&apos;")
+                    else -> if (ch == '\t' || ch == '\n' || ch == '\r' || ch.code >= 0x20) append(ch)
+                }
+            }
+        }
+        fun columnName(index: Int): String {
+            var n = index + 1
+            val result = StringBuilder()
+            while (n > 0) {
+                val rem = (n - 1) % 26
+                result.insert(0, ('A'.code + rem).toChar())
+                n = (n - 1) / 26
+            }
+            return result.toString()
+        }
+
+        val sheet = StringBuilder()
+        sheet.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        sheet.append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>""")
+        rows.forEachIndexed { rowIndex, cells ->
+            sheet.append("""<row r="${rowIndex + 1}">""")
+            cells.forEachIndexed { colIndex, value ->
+                val ref = columnName(colIndex) + (rowIndex + 1)
+                sheet.append("""<c r="$ref" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>""")
+            }
+            sheet.append("</row>")
+        }
+        sheet.append("</sheetData></worksheet>")
+
+        val entries = linkedMapOf(
+            "[Content_Types].xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""",
+            "_rels/.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""",
+            "xl/workbook.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="Copied Text" sheetId="1" r:id="rId1"/></sheets></workbook>""",
+            "xl/_rels/workbook.xml.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""",
+            "xl/worksheets/sheet1.xml" to sheet.toString()
+        )
+
+        val output = contentResolver.openOutputStream(uri)
+            ?: throw IllegalStateException("فایل مقصد باز نشد")
+        output.use { raw ->
+            ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
+                entries.forEach { (name, content) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(content.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+            }
+        }
+        val cellCount = rows.sumOf { it.size }
+        toast("فایل Excel ذخیره شد: ${rows.size} ردیف و $cellCount خانه")
+    }
+
     private fun saveFullPageJpeg(web: WebView, uri: Uri) {
         web.evaluateJavascript("Math.max(document.documentElement ? document.documentElement.scrollHeight : 0, document.body ? document.body.scrollHeight : 0)") { value ->
             try {
