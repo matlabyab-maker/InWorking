@@ -1,0 +1,14 @@
+InWorking 5.90 — Change report
+Date: 2026-12-23
+
+Implemented in source:
+- Address row: address field, GO, Downloads, Favorites and History all use a shared 24dp height; the containing row is also 24dp.
+- Tabs/navigation row is the next root child with zero top/bottom margin and zero outer padding, so no layout gap is inserted between the two rows.
+- Clock display in the fixed control strip increased from 12sp to 17sp.
+- Version metadata updated to versionName 5.90 / versionCode 111.
+
+Recent Apps icon:
+- AndroidManifest already points android:icon and android:roundIcon to @mipmap/ic_launcher and all five density variants exist. The existing launcher icon resource is therefore also the source for the Recent Apps task icon. No speculative icon replacement was made.
+
+Not verified:
+- No Android build or on-device screenshot test was performed in this environment.

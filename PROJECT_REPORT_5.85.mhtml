@@ -1,0 +1,17 @@
+From: <Saved by InWorking>
+Subject: InWorking 5.85
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش InWorking 5.85</title>
+<body style="font-family:sans-serif;line-height:1.9;margin:2em">
+<h1>گزارش اصلاحات InWorking 5.85</h1>
+<ul>
+<li>افزودن Excel (.xlsx) به گزینه‌های Save Page.</li>
+<li>خواندن متن از کلیپ‌بورد Android هنگام انتخاب Excel.</li>
+<li>هر خط به‌عنوان یک ردیف و بخش‌های جداشده با Tab به‌عنوان ستون‌های مستقل ذخیره می‌شوند.</li>
+<li>تولید فایل واقعی XLSX با ساختار OOXML و بدون وابستگی جدید.</li>
+<li>نسخه 5.85، versionCode 106.</li>
+</ul>
+<p>وضعیت: ZIP و سورس بررسی شده‌اند. Build Gradle و آزمون عملی با برنامه Excel هنوز انجام نشده است.</p>
+</body></html>

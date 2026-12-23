@@ -324,7 +324,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.ColorDrawable(Color.WHITE)
             setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false }
         }
-        val addressBarHeightDp = 20
+        val addressBarHeightDp = 24
         top.addView(address, weight(1.22f, addressBarHeightDp))
         top.setPadding(0, 0, 0, 0)
         top.addView(button("GO", 12f, Color.rgb(255,224,75)) { navigate() }.apply { setPadding(0, 0, 0, 0) }, weight(.40f,addressBarHeightDp))
@@ -380,7 +380,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            // No full-width outer band: the visible frame is provided only by the buttons.
+            // The tabs row starts immediately after the 24dp address row: zero gap, padding, and margin.
             setBackgroundColor(Color.TRANSPARENT)
             setPadding(0, 0, 0, 0)
         }
@@ -421,7 +421,7 @@ class MainActivity : Activity() {
         row.addView(View(this).apply { setBackgroundColor(Color.rgb(190,125,75)) }, LinearLayout.LayoutParams(dp(1), dp(30)))
         row.addView(button("FORWARD",12f,Color.rgb(255,132,0)) { forward() }, weight(.66f,38))
         homeTabsRow = row
-        root.addView(row, LinearLayout.LayoutParams(-1,dp(38)))
+        root.addView(row, LinearLayout.LayoutParams(-1,dp(38)).apply { setMargins(0, 0, 0, 0) })
 
         // Page-loading indicator with a passenger-airplane marker at the live progress edge.
         progressTrack = FrameLayout(this)
@@ -526,7 +526,7 @@ class MainActivity : Activity() {
         homeControlStrip.addView(chatGptButton, LinearLayout.LayoutParams(0, -1, 1.05f))
         controlStatusInfo = TextView(this).apply {
             text = "--:--:--"
-            textSize = 14f
+            textSize = 17f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -563,7 +563,7 @@ class MainActivity : Activity() {
             }.apply { setBounds(0, 0, dp(12), dp(16)) }
             setCompoundDrawables(null, null, pencilBattery, null)
             compoundDrawablePadding = dp(1)
-            textSize = 12f
+            textSize = 13f
             includeFontPadding = false
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -842,11 +842,11 @@ class MainActivity : Activity() {
                 .putBoolean("home_layout_compact_20261219_applied", true)
                 .apply()
         }
-        // v5.89: set the complete upper row (address + GO + Downloads + Favorites + History) to 23dp.
-        if (!prefs.getBoolean("home_top_row_23dp_v589_applied", false)) {
+        // v5.90: force the complete address row to exactly 24dp, including upgraded installs.
+        if (!prefs.getBoolean("home_top_row_24dp_v590_applied", false)) {
             prefs.edit()
-                .putInt("home_top_height", 23)
-                .putBoolean("home_top_row_23dp_v589_applied", true)
+                .putInt("home_top_height", 24)
+                .putBoolean("home_top_row_24dp_v590_applied", true)
                 .apply()
         }
         if (!prefs.getBoolean("home_tabs_height_v564_applied", false)) {
@@ -6283,7 +6283,7 @@ class MainActivity : Activity() {
 
     private fun homeSizingTargets(): List<HomeSizingTarget> {
         val targets = mutableListOf<HomeSizingTarget>()
-        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 20, 14))
+        if (::homeTopRow.isInitialized) targets.add(HomeSizingTarget("top", "ردیف بالایی و نوار نشانی", homeTopRow, 24, 14))
         if (::homeTabsRow.isInitialized) targets.add(HomeSizingTarget("tabs", "ردیف تب‌ها و پیمایش", homeTabsRow, 45, 14))
         if (::homeBottomRow.isInitialized) targets.add(HomeSizingTarget("bottom", "ردیف دکمه‌های پایین", homeBottomRow, 64, 14))
         if (::homeMediaBar.isInitialized) targets.add(HomeSizingTarget("media", "ردیف زیرنویس شبکه‌های خبری", homeMediaBar, 14, 11))
